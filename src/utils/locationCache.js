@@ -62,7 +62,7 @@ async function fromStatic(cacheKey, staticData) {
 export const fetchStates = async (apiFn, projectCode) => {
     if (isShristiProject(projectCode)) {
         const data = getShristiStates()
-        return fromStatic(CACHE_KEYS.STATES + '_' + projectCode, { success: true, data })
+        return fromStatic(CACHE_KEYS.STATES + '_' + projectCode, data)
     }
     return fetchWithCache(apiFn, 'STATES')
 }
@@ -71,7 +71,7 @@ export const fetchStates = async (apiFn, projectCode) => {
 export const fetchDistricts = async (apiFn, stateCode, projectCode) => {
     if (isShristiProject(projectCode)) {
         const data = getShristiDistricts(stateCode)
-        return fromStatic(`${CACHE_KEYS.DISTRICTS}${projectCode}_${stateCode}`, { success: true, data })
+        return fromStatic(`${CACHE_KEYS.DISTRICTS}${projectCode}_${stateCode}`, data)
     }
     return fetchWithCache(() => apiFn(stateCode), 'DISTRICTS', stateCode)
 }
@@ -80,7 +80,7 @@ export const fetchDistricts = async (apiFn, stateCode, projectCode) => {
 export const fetchBlocks = async (apiFn, districtCode, projectCode) => {
     if (isShristiProject(projectCode)) {
         const data = getShristiBlocks(districtCode)
-        return fromStatic(`${CACHE_KEYS.BLOCKS}${projectCode}_${districtCode}`, { success: true, data })
+        return fromStatic(`${CACHE_KEYS.BLOCKS}${projectCode}_${districtCode}`, data)
     }
     return fetchWithCache(() => apiFn(districtCode), 'BLOCKS', districtCode)
 }
@@ -89,7 +89,7 @@ export const fetchBlocks = async (apiFn, districtCode, projectCode) => {
 export const fetchPanchayats = async (apiFn, blockCode, projectCode) => {
     if (isShristiProject(projectCode)) {
         const data = getShristiPanchayats(blockCode)
-        return fromStatic(`${CACHE_KEYS.PANCHAYATS}${projectCode}_${blockCode}`, { success: true, data })
+        return fromStatic(`${CACHE_KEYS.PANCHAYATS}${projectCode}_${blockCode}`, data)
     }
     return fetchWithCache(() => apiFn(blockCode), 'PANCHAYATS', blockCode)
 }
@@ -99,7 +99,7 @@ export const fetchVillages = async (apiFn, blockCode, projectCode, gramPanchayat
     if (isShristiProject(projectCode)) {
         const data = getShristiVillages(blockCode, gramPanchayat)
         const key = `${CACHE_KEYS.VILLAGES}${projectCode}_${blockCode}${gramPanchayat ? '_' + gramPanchayat : ''}`
-        return fromStatic(key, { success: true, data })
+        return fromStatic(key, data)
     }
     return fetchWithCache(() => apiFn(blockCode), 'VILLAGES', blockCode)
 }
