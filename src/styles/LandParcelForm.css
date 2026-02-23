@@ -1,0 +1,391 @@
+/* --- MODULE 3 SPECIFIC STYLES --- */
+
+/* Preview Section */
+.preview-section {
+    margin-bottom: 25px;
+    background: rgba(255, 255, 255, 0.02);
+    border-radius: var(--radius-md);
+    padding: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.form-group {
+    margin-bottom: 18px;
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateX(50px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.parcel-slide {
+    animation: slideIn 0.4s ease-out forwards;
+}
+
+.form-group label {
+    display: block;
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    margin-bottom: 6px;
+    margin-left: 4px;
+}
+
+.action-buttons {
+    display: flex;
+    gap: 10px;
+    margin-top: 30px;
+}
+
+.preview-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.preview-title {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin: 0;
+}
+
+.edit-btn-text {
+    color: var(--primary);
+    font-size: 0.8rem;
+    cursor: pointer;
+    background: none;
+    border: none;
+    text-decoration: underline;
+    opacity: 0.8;
+    transition: opacity 0.2s;
+}
+
+.edit-btn-text:hover {
+    opacity: 1;
+}
+
+/* Horizontal Preview Layout - New Request */
+.preview-horizontal-container {
+    display: flex;
+    flex-wrap: wrap;
+    /* Allow wrapping on small screens */
+    gap: 15px;
+    align-items: flex-start;
+}
+
+.preview-item {
+    background: rgba(255, 255, 255, 0.05);
+    padding: 10px 15px;
+    border-radius: 8px;
+    flex: 1;
+    /* Distribute space evenly */
+    min-width: 140px;
+    /* Prevent too much squishing */
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.preview-label {
+    display: block;
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    margin-bottom: 4px;
+}
+
+.preview-value {
+    display: block;
+    color: white;
+    font-weight: 500;
+    font-size: 0.9rem;
+    word-break: break-word;
+}
+
+/* Parcel Card in List - Restoring Design */
+.parcel-card {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: var(--radius-md);
+    padding: 15px;
+    margin-bottom: 15px;
+    transition: transform 0.2s;
+}
+
+.parcel-card:hover {
+    transform: translateX(5px);
+    border-color: var(--primary-glow);
+}
+
+.parcel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.parcel-title {
+    color: #64ffda;
+    font-weight: 600;
+    margin: 0;
+}
+
+.remove-btn {
+    color: #ff6b6b;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 0.8rem;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+/* Capture GPS Button - Fixed Design */
+.capture-gps-btn {
+    width: 100%;
+    padding: 12px;
+    color: #64ffda;
+    border: 1px dashed #64ffda;
+    background: rgba(100, 255, 218, 0.1);
+    /* Slight tint background */
+    margin-top: 10px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: var(--radius-md);
+    font-weight: 600;
+}
+
+.capture-gps-btn:hover {
+    background: rgba(100, 255, 218, 0.2);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(100, 255, 218, 0.15);
+}
+
+/* New Section Header with Top-Right Button */
+.section-header-m3 {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(100, 255, 218, 0.2);
+}
+
+.header-title-container {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.parcel-count-badge {
+    background: rgba(100, 255, 218, 0.15);
+    color: #64ffda;
+    font-size: 0.75rem;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+    width: fit-content;
+}
+
+.header-back-arrow {
+    padding: 10px !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #64ffda !important;
+    background: rgba(100, 255, 218, 0.05) !important;
+    color: #64ffda !important;
+}
+
+.header-back-arrow svg {
+    stroke: #64ffda !important;
+}
+
+.add-parcel-btn-top {
+    background: rgba(100, 255, 218, 0.1);
+    color: #64ffda;
+    border: 1px solid #64ffda;
+    padding: 8px 16px;
+    border-radius: var(--radius-md);
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.add-parcel-btn-top:hover {
+    background: #64ffda;
+    color: #000;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(100, 255, 218, 0.3);
+}
+
+/* Map Preview Container */
+.map-preview-container {
+    margin-top: 25px;
+    margin-bottom: 20px;
+    background: rgba(10, 14, 20, 0.6);
+    border-radius: var(--radius-lg);
+    padding: 15px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.map-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.map-title {
+    color: #64ffda;
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.map-hint {
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    font-style: italic;
+}
+
+/* Ensure Leaflet controls don't mess up our layout */
+.leaflet-container {
+    z-index: 10;
+    filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9);
+    /* Dark mode map trick */
+}
+
+.leaflet-control-attribution {
+    display: none;
+}
+
+/* Documents Grid - Horizontal & Individual */
+.document-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+    margin-top: 10px;
+}
+
+.doc-preview {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px dashed rgba(255, 255, 255, 0.2);
+    border-radius: var(--radius-md);
+    height: 100px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    overflow: hidden;
+    position: relative;
+    transition: border-color 0.3s;
+}
+
+.doc-preview:hover {
+    border-color: #64ffda;
+}
+
+.doc-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.doc-icon {
+    font-size: 1.5rem;
+}
+
+.doc-label {
+    font-size: 0.7rem;
+    color: var(--text-secondary);
+}
+
+.file-preview-img {
+    width: 100px;
+    border-radius: 8px;
+    margin-top: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+/* Step Indicator override */
+.step-indicator {
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    letter-spacing: 0.5px;
+}
+
+.header-title-m3 {
+    font-size: 1.2rem;
+    color: #64ffda;
+}
+
+/* Inputs grid for parcels */
+.input-grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.form-container-m3 {
+    padding: 25px;
+    margin-bottom: 80px;
+}
+
+.header-right {
+    text-align: right;
+}
+
+.btn-submit {
+    flex: 2;
+    background: linear-gradient(45deg, #64ffda, #1de9b6);
+    color: #000;
+}
+
+.btn-back {
+    flex: 1;
+    border: 1px solid #64ffda !important;
+    color: #64ffda !important;
+    background: rgba(100, 255, 218, 0.05) !important;
+    font-weight: 600;
+}
+
+.btn-back:hover {
+    background: rgba(100, 255, 218, 0.15) !important;
+}
+
+.btn-block {
+    width: 100%;
+    margin-top: 20px;
+}
+
+.hybrid-select-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 5px;
+}
+
+.manual-entry-toggle {
+    font-size: 0.8rem;
+    color: #64ffda;
+    cursor: pointer;
+}

@@ -1,0 +1,109 @@
+import React, { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
+import api from '../services/api'
+import { useAuth } from '../context/AuthContext'
+
+const LandHistory = () => {
+    const navigate = useNavigate()
+    const { user } = useAuth()
+    const [meetings, setMeetings] = useState([])
+    const [loading, setLoading] = useState(true)
+
+    useEffect(() => {
+        const fetchHistory = async () => {
+            try {
+                // Pass user email to backend for filtering
+                const res = await api.getModule3Farmers(user?.email)
+                setMeetings(res?.data?.farmers || [])
+            } catch (error) {
+                console.error("Failed to fetch history:", error)
+            } finally {
+                setLoading(false)
+            }
+        }
+        fetchHistory()
+    }, [user])
+
+    return (
+        <div className="app-container">
+            <header className="header-beast animate-slide-up">
+                <button onClick={() => navigate('/land/dashboard')} className="glass" style={{ padding: '10px', color: 'white', cursor: 'pointer' }}>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                </button>
+                <div style={{ textAlign: 'right' }}>
+                    <h3 className="logo-text" style={{ fontSize: '1.2rem', color: '#64ffda' }}>SURVEY HISTORY</h3>
+                    <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>Module 3 • My Submissions</p>
+                </div>
+            </header>
+
+            <div style={{ marginBottom: '80px', padding: '0 20px' }}>
+                {loading ? (
+                    <div className="glass" style={{ padding: '40px', textAlign: 'center' }}>
+                        <div className="loading-spinner"></div>
+                        <p style={{ marginTop: '15px', color: 'var(--text-secondary)' }}>Loading History...</p>
+                    </div>
+                ) : meetings.length === 0 ? (
+                    <div className="glass" style={{ padding: '40px', textAlign: 'center' }}>
+                        <div style={{ fontSize: '3rem', marginBottom: '15px' }}>📭</div>
+                        <p style={{ color: 'var(--text-secondary)' }}>No submissions found.</p>
+                        <button onClick={() => navigate('/land/dashboard')} className="beast-btn" style={{ marginTop: '20px' }}>
+                            Start New Survey
+                        </button>
+                    </div>
+                ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+                        {meetings.map((m, index) => (
+                            <div key={m.id || index} className="glass animate-slide-up" style={{ padding: '20px', position: 'relative' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px' }}>
+                                    <span style={{ color: 'var(--primary)', fontSize: '0.7rem', fontWeight: 'bold', background: 'rgba(0, 230, 118, 0.1)', padding: '2px 8px', borderRadius: '4px' }}>
+                                        {m.project_name || m.project_code || 'MODULE 3'}
+                                    </span>
+                                    <span style={{ color: 'var(--text-secondary)', fontSize: '0.75rem' }}>
+                                        {new Date(m.created_at).toLocaleDateString()}
+                                    </span>
+                                </div>
+                                <h4 style={{ color: 'white', fontSize: '1.1rem', marginBottom: '5px' }}>{m.farmerName}</h4>
+                                <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '15px' }}>
+                                    Village: <span style={{ color: 'white' }}>{m.village}</span> • Contact: <span style={{ color: 'white' }}>{m.contact}</span>
+                                    {m.intervention_area_type && (
+                                        <>
+                                            {' • '}
+                                            <span style={{
+                                                color: m.intervention_area_type === 'Existing' ? '#64ffda' : '#ffd700',
+                                                fontWeight: 'bold',
+                                                background: m.intervention_area_type === 'Existing' ? 'rgba(100, 255, 218, 0.1)' : 'rgba(255, 215, 0, 0.1)',
+                                                padding: '2px 6px',
+                                                borderRadius: '3px'
+                                            }}>
+                                                {m.intervention_area_type}
+                                            </span>
+                                        </>
+                                    )}
+                                </div>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '10px', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                                        <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                                            Location: <span style={{ color: 'white' }}>{m.district}, {m.state}</span>
+                                        </span>
+                                        <span style={{ fontSize: '0.7rem', color: 'var(--primary)', fontWeight: 'bold' }}>
+                                            🗺️ {m.totalParcels || 0} Parcels
+                                        </span>
+                                    </div>
+                                    <button
+                                        className="glass"
+                                        style={{ padding: '6px 12px', fontSize: '0.75rem', color: 'var(--primary)', cursor: 'pointer' }}
+                                        onClick={() => navigate(`/land/survey/${m.project_code || 'FCF011'}`, { state: { editMode: true, farmerId: m.id } })}
+                                    >
+                                        VIEW / EDIT
+                                    </button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </div>
+        </div>
+    )
+}
+
+export default LandHistory

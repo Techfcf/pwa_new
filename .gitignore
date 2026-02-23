@@ -1,0 +1,12 @@
+node_modules/
+dist/
+build/
+.env
+*.log
+.vscode/
+.idea/
+.DS_Store
+module1_survey_backend-main/
+module1_survey_backend-main (1)/
+*.xlsx
+xlsx_preview.json

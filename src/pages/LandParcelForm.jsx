@@ -1,0 +1,1022 @@
+import React, { useState, useEffect } from 'react'
+import { useNavigate, useParams, useLocation } from 'react-router-dom'
+import api from '../services/api'
+import { useAuth } from '../context/AuthContext'
+import * as locationCache from '../utils/locationCache'
+import { isOnline, addToQueue } from '../utils/offlineQueue'
+import { MapContainer, TileLayer, Polygon, Marker, Popup, useMap } from 'react-leaflet'
+import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
+import '../styles/LandParcelForm.css'
+
+// Fix for Leaflet default icon issue in React
+delete L.Icon.Default.prototype._getIconUrl;
+L.Icon.Default.mergeOptions({
+    iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png',
+    iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
+    shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
+});
+
+// Component to auto-center map when points change
+const ChangeView = ({ center, zoom }) => {
+    const map = useMap();
+    map.setView(center, zoom);
+    return null;
+}
+
+// Helper function to calculate polygon area in acres from GPS coordinates
+const calculatePolygonArea = (latitudes, longitudes) => {
+    if (!latitudes || !longitudes || latitudes.length < 3) return 0;
+
+    const numPoints = latitudes.length;
+    let area = 0;
+
+    // Convert to radians and calculate area using spherical excess formula
+    const toRadians = (deg) => deg * Math.PI / 180;
+    const R = 6371000; // Earth's radius in meters
+
+    for (let i = 0; i < numPoints; i++) {
+        const j = (i + 1) % numPoints;
+        const lat1 = parseFloat(latitudes[i]);
+        const lon1 = parseFloat(longitudes[i]);
+        const lat2 = parseFloat(latitudes[j]);
+        const lon2 = parseFloat(longitudes[j]);
+
+        area += toRadians(lon2 - lon1) * (2 + Math.sin(toRadians(lat1)) + Math.sin(toRadians(lat2)));
+    }
+
+    area = Math.abs(area * R * R / 2);
+
+    // Convert square meters to acres (1 acre = 4046.86 sq meters)
+    const acres = area / 4046.86;
+
+    return acres.toFixed(2);
+}
+
+const LandParcelForm = () => {
+    const navigate = useNavigate()
+    const { projectCode } = useParams()
+    const { user } = useAuth()
+    const [step, setStep] = useState(1)
+    const [activeParcelIndex, setActiveParcelIndex] = useState(0) // For sliding interface
+    const [loading, setLoading] = useState(false)
+    // const [projectCode, setProjectCode] = useState('FCF011') // Default or Select
+
+    // Location Data State
+    const [states, setStates] = useState([])
+    const [districts, setDistricts] = useState([])
+    const [blocks, setBlocks] = useState([])
+    const [panchayats, setPanchayats] = useState([])
+    const [villages, setVillages] = useState([])
+
+    // Manual Entry Toggle State (Hybrid System)
+    const [manualEntry, setManualEntry] = useState({
+        district: false,
+        block: false,
+        grampanchayat: false,
+        village: false
+    })
+
+    const [formData, setFormData] = useState({
+        // Farmer Details
+        farmerName: '',
+        contact: '',
+        gender: '',
+        interviewerName: user?.email || '',
+        surveyDate: new Date().toISOString().split('T')[0],
+
+        // Location
+        state: '',
+        district: '',
+        block: '',
+        grampanchayat: '',
+        village: '',
+
+        // Project
+        projectCode: projectCode || '',
+        interventionAreaType: '', // Start empty to force selection
+        plotSize: '',
+        plantationYear: '',
+        species: '',
+        density: ''
+    })
+
+    const [landParcels, setLandParcels] = useState([
+        {
+            id: 1,
+            parcelName: '',
+            areaInAcres: '',
+            khataNum: '',
+            plotNum: '',
+            coordinates: { latitude: [], longitude: [] }
+        }
+    ])
+
+    const [files, setFiles] = useState({
+        photo: null,
+        aadharCard: null,
+        agreement: null
+    })
+
+    const [previews, setPreviews] = useState({})
+
+    // Codes for API fetching (IDs)
+    const [codes, setCodes] = useState({
+        state: '',
+        district: '',
+        block: '',
+        panchayat: '',
+        village: ''
+    })
+
+    // Fetch Initial Data (States)
+    useEffect(() => {
+        const loadStates = async () => {
+            try {
+                const res = await api.getStates()
+                setStates(res.data.data || [])
+            } catch (err) {
+                // console.error("Failed to load states")
+            }
+        }
+        loadStates()
+    }, [])
+
+    // --- EDIT MODE LOGIC ---
+    const location = useLocation()
+    const { editMode, farmerId } = location.state || {}
+
+    useEffect(() => {
+        if (editMode && farmerId) {
+            setLoading(true)
+            const loadFarmerData = async () => {
+                try {
+                    const res = await api.getFarmerById(farmerId)
+                    if (res.data.success) {
+                        const f = res.data.farmer
+
+                        // Populate Form Data
+                        setFormData(prev => ({
+                            ...prev,
+                            farmerName: f.farmer_name,
+                            contact: f.contact,
+                            gender: f.gender,
+                            state: f.state,
+                            district: f.district,
+                            village: f.village,
+                            block: f.block,
+                            grampanchayat: f.grampanchayat,
+                            projectCode: f.project_code,
+                            interviewerName: f.interviewer_name,
+                            interventionAreaType: f.intervention_area_type || 'New Plantation',
+                            plotSize: f.plantation_details?.plot_size_ha || '',
+                            plantationYear: f.plantation_details?.plantation_year || '',
+                            species: f.plantation_details?.species || '',
+                            density: f.plantation_details?.density || ''
+                        }))
+
+                        // Set Codes for Location Dropdowns
+                        // Note: matches by Name might be safer if IDs differ, but assuming standard flow
+                        // For now we set the TEXT values in formData which drives the UI display in Hybrid mode
+                        // If we want dropdowns to pre-select, we need to find IDs matching names. 
+                        // This is complex without reverse lookup.
+                        // STRATEGY: Switch to "Manual" mode for pre-filled data to ensure it displays correctly!
+                        setManualEntry({ district: true, block: true, grampanchayat: true, village: true })
+
+                        // Populate Land Parcels
+                        const rawParcels = f.land_parcels || f.landParcels || []
+                        if (rawParcels.length > 0) {
+                            const parsedParcels = rawParcels.map(p => {
+                                let latList = [], lngList = []
+                                try {
+                                    // Robust geometry check
+                                    const geometryData = p.geometry || p.geom || p.landGeometry;
+                                    const geo = typeof geometryData === 'string' ? JSON.parse(geometryData) : geometryData;
+
+                                    if (geo && geo.type === 'Polygon' && geo.coordinates && geo.coordinates[0]) {
+                                        geo.coordinates[0].forEach(coord => {
+                                            lngList.push(coord[0])
+                                            latList.push(coord[1])
+                                        })
+                                    } else if (geo && geo.type === 'Point') {
+                                        lngList.push(geo.coordinates[0])
+                                        latList.push(geo.coordinates[1])
+                                    }
+                                } catch (e) {
+                                    console.error("Coordinate parse error:", e);
+                                }
+                                return {
+                                    id: p.id || Date.now() + Math.random(),
+                                    parcelName: p.parcel_name || p.parcelName || '',
+                                    areaInAcres: p.area_in_acres || p.areaInAcres || '',
+                                    khataNum: p.khata_num || p.khataNum || '',
+                                    plotNum: p.plot_num || p.plotNum || '',
+                                    coordinates: { latitude: latList, longitude: lngList }
+                                }
+                            })
+                            setLandParcels(parsedParcels)
+                        }
+
+                        // Populate Documents (Previews only, files can't be set programmatically)
+                        if (f.documents) {
+                            setPreviews({
+                                photo: f.documents.photo_path || f.documents.photo,
+                                aadharCard: f.documents.aadhar_path || f.documents.aadhar,
+                                agreement: f.documents.agreement_path || f.documents.agreement
+                            })
+                        }
+                    }
+                } catch (err) {
+                    console.error("Failed to load farmer for editing", err)
+                    alert("Failed to load data for editing.")
+                } finally {
+                    setLoading(false)
+                }
+            }
+            loadFarmerData()
+        }
+    }, [editMode, farmerId])
+
+    // --- LOCATION FETCHERS (RESTORED) ---
+    // Fetch Districts
+    useEffect(() => {
+        if (codes.state) {
+            const loadDistricts = async () => {
+                const res = await api.getDistricts(codes.state)
+                setDistricts(res.data.data || [])
+            }
+            loadDistricts()
+        }
+    }, [codes.state])
+
+    // Fetch Blocks
+    useEffect(() => {
+        if (codes.district) {
+            const loadBlocks = async () => {
+                const res = await api.getBlocks(codes.district)
+                setBlocks(res.data.data || [])
+            }
+            loadBlocks()
+        }
+    }, [codes.district])
+
+    // Fetch Panchayats
+    useEffect(() => {
+        if (codes.block) {
+            const loadPanchayats = async () => {
+                const res = await api.getPanchayats(codes.block)
+                setPanchayats(res.data.data || [])
+            }
+            loadPanchayats()
+        }
+    }, [codes.block])
+
+    // Fetch Villages
+    useEffect(() => {
+        if (codes.block) {
+            const loadVillages = async () => {
+                const res = await api.getVillages(codes.block)
+                setVillages(res.data.data || [])
+            }
+            loadVillages()
+        }
+    }, [codes.block])
+
+    const handleChange = (e) => {
+        const { name, value } = e.target
+        setFormData(prev => ({ ...prev, [name]: value }))
+    }
+
+    const handleLocationChange = (e) => {
+        const { name, value } = e.target
+        const selectedOption = e.target.options[e.target.selectedIndex]
+        const text = selectedOption.text
+
+        if (name === 'state') {
+            setCodes({ state: value, district: '', block: '', panchayat: '', village: '' })
+            setFormData(prev => ({ ...prev, state: text, district: '', block: '', grampanchayat: '', village: '' }))
+        } else if (name === 'district') {
+            setCodes(prev => ({ ...prev, district: value, block: '', panchayat: '', village: '' }))
+            setFormData(prev => ({ ...prev, district: text, block: '', grampanchayat: '', village: '' }))
+        } else if (name === 'block') {
+            setCodes(prev => ({ ...prev, block: value, panchayat: '', village: '' }))
+            setFormData(prev => ({ ...prev, block: text, grampanchayat: '', village: '' }))
+        } else if (name === 'grampanchayat') {
+            setCodes(prev => ({ ...prev, panchayat: value }))
+            setFormData(prev => ({ ...prev, grampanchayat: text }))
+        } else if (name === 'village') {
+            setCodes(prev => ({ ...prev, village: value }))
+            setFormData(prev => ({ ...prev, village: text }))
+        }
+    }
+
+    // Parcel Management
+    const addParcel = () => {
+        setLandParcels([...landParcels, {
+            id: Date.now(),
+            parcelName: '',
+            areaInAcres: '',
+            khataNum: '',
+            plotNum: '',
+            coordinates: { latitude: [], longitude: [] }
+        }])
+    }
+
+    const removeParcel = (id) => {
+        if (landParcels.length > 1) {
+            setLandParcels(landParcels.filter(p => p.id !== id))
+        }
+    }
+
+    const handleParcelChange = (id, field, value) => {
+        const updatedParcels = landParcels.map(p => {
+            if (p.id === id) return { ...p, [field]: value }
+            return p
+        })
+        setLandParcels(updatedParcels)
+    }
+
+    const [capturingGps, setCapturingGps] = useState(null) // Tracks which parcel is capturing
+
+    const captureGPS = (id) => {
+        if (!navigator.geolocation) {
+            alert("Geolocation not supported")
+            return
+        }
+
+        setCapturingGps(id)
+
+        const options = {
+            enableHighAccuracy: true,
+            timeout: 10000,
+            maximumAge: 0
+        }
+
+        navigator.geolocation.getCurrentPosition((pos) => {
+            const lat = pos.coords.latitude.toFixed(6)
+            const lng = pos.coords.longitude.toFixed(6)
+            const accuracy = pos.coords.accuracy.toFixed(1)
+
+            const updatedParcels = landParcels.map(p => {
+                if (p.id === id) {
+                    const newLatitudes = [...p.coordinates.latitude, lat];
+                    const newLongitudes = [...p.coordinates.longitude, lng];
+
+                    // Auto-calculate area if we have at least 3 points
+                    const calculatedArea = newLatitudes.length >= 3
+                        ? calculatePolygonArea(newLatitudes, newLongitudes)
+                        : p.areaInAcres;
+
+                    return {
+                        ...p,
+                        coordinates: {
+                            latitude: newLatitudes,
+                            longitude: newLongitudes
+                        },
+                        areaInAcres: calculatedArea
+                    }
+                }
+                return p
+            })
+            setLandParcels(updatedParcels)
+            setCapturingGps(null)
+            alert(`✓ Point Captured! (Accuracy: ${accuracy}m)`)
+        }, (err) => {
+            setCapturingGps(null)
+            alert("Error capturing GPS: " + err.message)
+        }, options)
+    }
+
+    const validateStep1 = () => {
+        const required = ['farmerName', 'contact', 'gender', 'state', 'district', 'block', 'grampanchayat', 'village', 'interventionAreaType']
+        for (const field of required) {
+            if (!formData[field]) {
+                alert(`⚠️ Please fill "${field.replace(/([A-Z])/g, ' $1')}" before moving to the next step.`)
+                return false
+            }
+        }
+
+        if (formData.interventionAreaType === 'Existing') {
+            if (!formData.plotSize || !formData.plantationYear || !formData.species || !formData.density) {
+                alert("⚠️ Please fill all Plantation Details for 'Existing' type.")
+                return false
+            }
+        }
+
+        if (formData.contact.length !== 10) {
+            alert("⚠️ Mobile number must be exactly 10 digits.")
+            return false
+        }
+        setStep(2)
+        return true
+    }
+
+    const validateParcel = (index) => {
+        const parcel = landParcels[index]
+        if (!parcel.parcelName) { alert("⚠️ Parcel Name is required."); return false; }
+        if (!parcel.areaInAcres) { alert("⚠️ Area in Acres is required."); return false; }
+        if (!parcel.khataNum) { alert("⚠️ Khata Number is required."); return false; }
+        if (!parcel.plotNum) { alert("⚠️ Plot Number is required."); return false; }
+        if (parcel.coordinates.latitude.length < 3) {
+            alert(`⚠️ Please capture at least 3 GPS points for "${parcel.parcelName}". Currently: ${parcel.coordinates.latitude.length}`)
+            return false
+        }
+        return true
+    }
+
+    const handleNextParcelStep = () => {
+        if (!validateParcel(activeParcelIndex)) return
+
+        if (activeParcelIndex < landParcels.length - 1) {
+            setActiveParcelIndex(activeParcelIndex + 1)
+        } else {
+            setStep(3)
+        }
+    }
+
+    const handleBackParcelStep = () => {
+        if (activeParcelIndex > 0) {
+            setActiveParcelIndex(activeParcelIndex - 1)
+        } else {
+            setStep(1)
+        }
+    }
+
+    const addNewParcelSlide = () => {
+        if (!validateParcel(activeParcelIndex)) return
+
+        const newId = Date.now()
+        setLandParcels([...landParcels, {
+            id: newId,
+            parcelName: '',
+            areaInAcres: '',
+            khataNum: '',
+            plotNum: '',
+            coordinates: { latitude: [], longitude: [] }
+        }])
+        setActiveParcelIndex(landParcels.length) // Move to the newly added parcel
+    }
+
+    const validateStep3 = () => {
+        if (!files.photo && !previews.photo) {
+            alert("⚠️ Farmer Photo is mandatory.")
+            return false
+        }
+        if (!files.aadharCard && !previews.aadharCard) {
+            alert("⚠️ Aadhar Card is mandatory.")
+            return false
+        }
+        if (!files.agreement && !previews.agreement) {
+            alert("⚠️ Signed Agreement is mandatory.")
+            return false
+        }
+        setStep(4)
+        return true
+    }
+
+    const handleFileChange = (e) => {
+        const { name, files: selectedFiles } = e.target
+        const file = selectedFiles[0]
+        if (file) {
+            setFiles(prev => ({ ...prev, [name]: file }))
+            setPreviews(prev => ({ ...prev, [name]: URL.createObjectURL(file) }))
+        }
+    }
+
+    const handleSubmit = async (e) => {
+        e.preventDefault()
+        setLoading(true)
+
+        // --- OFFLINE HANDLING ---
+        if (!isOnline()) {
+            console.log('📡 Offline detected. Queueing submission...')
+            const offlinePayload = {
+                editMode: editMode,
+                farmerId: farmerId,
+                formData: {
+                    ...formData,
+                    landParcels: JSON.stringify(landParcels),
+                    submittedBy: user?.email || 'unknown'
+                },
+                files: {
+                    photo: files.photo,
+                    aadharCard: files.aadharCard,
+                    agreement: files.agreement
+                }
+            }
+
+            try {
+                const result = await addToQueue(offlinePayload)
+                if (result.success) {
+                    alert('📡 Offline: Survey saved locally. It will auto-sync when internet returns!')
+                    navigate('/land/dashboard')
+                } else {
+                    throw new Error(result.error)
+                }
+            } catch (err) {
+                alert('Failed to save offline: ' + err.message)
+            } finally {
+                setLoading(false)
+            }
+            return
+        }
+
+        const submitData = new FormData()
+
+        // Append all text fields
+        Object.keys(formData).forEach(key => submitData.append(key, formData[key]))
+
+        // Append Land Parcels as JSON string
+        submitData.append('landParcels', JSON.stringify(landParcels))
+
+        // Append Files
+        if (files.photo) submitData.append('photo', files.photo)
+        if (files.aadharCard) submitData.append('aadharCard', files.aadharCard)
+        if (files.agreement) submitData.append('agreement', files.agreement)
+
+        try {
+            // Add submittedBy (email)
+            submitData.append('submittedBy', user?.email || 'unknown');
+
+            const res = editMode
+                ? await api.updateLandParcel(farmerId, submitData)
+                : await api.submitLandParcel(submitData)
+            if (res.data.success) {
+                alert('✅ Survey Submitted Successfully!')
+                navigate('/land/dashboard')
+            } else {
+                alert('Submission Failed: ' + res.data.message)
+            }
+        } catch (error) {
+            console.error("Submit Error:", error)
+            console.error("Error Response Data:", error.response?.data)
+            console.error("Error Status:", error.response?.status)
+            console.error("Error Message:", error.message)
+
+            const errorMsg = error.response?.data?.message || error.response?.data?.error || error.message
+            alert(`Error Submitting Form: ${errorMsg}`)
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    return (
+        <div className="app-container">
+            <header className="header-beast animate-slide-up">
+                <button type="button" onClick={() => navigate('/land/dashboard')} className="glass header-back-arrow" >
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#64ffda" strokeWidth="3"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                </button>
+                <div className="header-right">
+                    <h3 className="logo-text">LAND DATABANK</h3>
+                    <p className="step-indicator">Step {step} of 4 • Module 3</p>
+                </div>
+            </header>
+
+            <form onSubmit={handleSubmit} className="glass animate-slide-up form-container-m3">
+
+                {/* STEP 1: FARMER & EXISTING LOCATION */}
+                {step === 1 && (
+                    <div className="fade-in">
+                        <h4 className="header-title-m3">1. Intervention & Farmer Details</h4>
+
+                        <div className="form-group" style={{ marginBottom: '25px', borderBottom: '1px solid rgba(100, 255, 218, 0.1)', paddingBottom: '15px' }}>
+                            <label style={{ color: '#64ffda', fontWeight: 'bold' }}>Intervention Area Type</label>
+                            <select className="beast-input" name="interventionAreaType" value={formData.interventionAreaType} onChange={handleChange} required style={{ border: '1px solid #64ffda' }}>
+                                <option value="">-- Select Intervention Type --</option>
+                                <option value="New Plantation">New Plantation</option>
+                                <option value="Existing">Existing</option>
+                            </select>
+                        </div>
+
+                        {formData.interventionAreaType === 'Existing' && (
+                            <div className="plantation-details-box animate-slide-up" style={{ marginBottom: '25px' }}>
+                                <h4 className="header-title-m3">Plantation Details</h4>
+                                <div className="input-grid-2">
+                                    <div className="form-group">
+                                        <label>Size of plot (HA)</label>
+                                        <input type="number" className="beast-input" name="plotSize" value={formData.plotSize} onChange={handleChange} placeholder="e.g. 2.5" />
+                                    </div>
+                                    <div className="form-group">
+                                        <label>Year of Plantation</label>
+                                        <input type="number" className="beast-input" name="plantationYear" value={formData.plantationYear} onChange={handleChange} placeholder="e.g. 2023" />
+                                    </div>
+                                </div>
+                                <div className="input-grid-2">
+                                    <div className="form-group">
+                                        <label>Species</label>
+                                        <input className="beast-input" name="species" value={formData.species} onChange={handleChange} placeholder="e.g. Teak" />
+                                    </div>
+                                    <div className="form-group">
+                                        <label>Density of Plantation</label>
+                                        <input className="beast-input" name="density" value={formData.density} onChange={handleChange} placeholder="e.g. High/Low" />
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        <div className="form-group">
+                            <label>Full Name</label>
+                            <input className="beast-input" name="farmerName" value={formData.farmerName} onChange={handleChange} required placeholder="Farmer Name" />
+                        </div>
+                        <div className="form-group">
+                            <label>Mobile Number</label>
+                            <input className="beast-input" name="contact" value={formData.contact} onChange={handleChange} required placeholder="10-digit Mobile" type="tel" maxLength="10" />
+                        </div>
+                        <div className="form-group">
+                            <label>Gender</label>
+                            <select className="beast-input" name="gender" value={formData.gender} onChange={handleChange} required>
+                                <option value="">Select Gender</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                            </select>
+                        </div>
+
+                        <h4 className="header-title-m3 location-details-header">Location Details</h4>
+                        <div className="form-group">
+                            <label>State</label>
+                            <select className="beast-input" name="state" value={codes.state} onChange={handleLocationChange} required>
+                                <option value="">Select State</option>
+                                {states.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                            </select>
+                        </div>
+                        <div className="form-group">
+                            <div className="hybrid-select-header">
+                                <label>District</label>
+                                <span onClick={() => {
+                                    setManualEntry(p => ({ ...p, district: !p.district }))
+                                    setCodes(p => ({ ...p, district: '', block: '', panchayat: '', village: '' }))
+                                    setFormData(prev => ({ ...prev, district: '', block: '', grampanchayat: '', village: '' }))
+                                }} className="manual-entry-toggle">
+                                    {manualEntry.district ? '📋 Select List' : '✍️ Manual'}
+                                </span>
+                            </div>
+                            {manualEntry.district ? (
+                                <input className="beast-input" name="district" value={formData.district} onChange={handleChange} placeholder="Type District Name" />
+                            ) : (
+                                <select className="beast-input" name="district" value={codes.district} onChange={handleLocationChange} required disabled={!codes.state}>
+                                    <option value="">Select District</option>
+                                    {districts.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+                                </select>
+                            )}
+                        </div>
+
+                        {/* Hybrid Block */}
+                        <div className="form-group">
+                            <div className="hybrid-select-header">
+                                <label>Block</label>
+                                <span onClick={() => {
+                                    setManualEntry(p => ({ ...p, block: !p.block }))
+                                    setCodes(p => ({ ...p, block: '' }))
+                                    setFormData(p => ({ ...p, block: '' }))
+                                }} className="manual-entry-toggle">
+                                    {manualEntry.block ? '📋 Select List' : '✍️ Manual'}
+                                </span>
+                            </div>
+                            {manualEntry.block ? (
+                                <input className="beast-input" name="block" value={formData.block} onChange={handleChange} placeholder="Type Block Name" />
+                            ) : (
+                                <select className="beast-input" name="block" value={codes.block} onChange={handleLocationChange} disabled={!codes.district}>
+                                    <option value="">Select Block</option>
+                                    {blocks.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+                                </select>
+                            )}
+                        </div>
+
+                        {/* Hybrid GP */}
+                        <div className="form-group">
+                            <div className="hybrid-select-header">
+                                <label>Gram Panchayat</label>
+                                <span onClick={() => {
+                                    setManualEntry(p => ({ ...p, grampanchayat: !p.grampanchayat }))
+                                    setCodes(p => ({ ...p, panchayat: '' }))
+                                    setFormData(p => ({ ...p, grampanchayat: '' }))
+                                }} className="manual-entry-toggle">
+                                    {manualEntry.grampanchayat ? '📋 Select List' : '✍️ Manual'}
+                                </span>
+                            </div>
+                            {manualEntry.grampanchayat ? (
+                                <input className="beast-input" name="grampanchayat" value={formData.grampanchayat} onChange={handleChange} placeholder="Type GP Name" />
+                            ) : (
+                                <select className="beast-input" name="grampanchayat" value={codes.panchayat} onChange={handleLocationChange} disabled={!codes.block && !manualEntry.block}>
+                                    <option value="">Select GP</option>
+                                    {panchayats.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                                </select>
+                            )}
+                        </div>
+
+                        {/* Hybrid Village */}
+                        <div className="form-group">
+                            <div className="hybrid-select-header">
+                                <label>Village</label>
+                                <span onClick={() => {
+                                    setManualEntry(p => ({ ...p, village: !p.village }))
+                                    setCodes(p => ({ ...p, village: '' }))
+                                    setFormData(p => ({ ...p, village: '' }))
+                                }} className="manual-entry-toggle">
+                                    {manualEntry.village ? '📋 Select List' : '✍️ Manual'}
+                                </span>
+                            </div>
+                            {manualEntry.village ? (
+                                <input className="beast-input" name="village" value={formData.village} onChange={handleChange} placeholder="Type Village Name" />
+                            ) : (
+                                <select className="beast-input" name="village" value={codes.village} onChange={handleLocationChange} disabled={!codes.block && !manualEntry.block}>
+                                    <option value="">Select Village</option>
+                                    {villages.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
+                                </select>
+                            )}
+                        </div>
+
+                        <button type="button" className="beast-btn btn-submit btn-block" onClick={validateStep1}>Next Step 👉</button>
+                    </div>
+                )}
+
+                {/* STEP 2: LAND PARCELS (SLIDING INTERFACE) */}
+                {step === 2 && (
+                    <div className="fade-in">
+                        <div className="section-header-m3">
+                            <div className="header-title-container">
+                                <h4 className="header-title-m3">2. Land Parcels</h4>
+                                <span className="parcel-count-badge">Parcel {activeParcelIndex + 1} of {landParcels.length}</span>
+                            </div>
+                            <button type="button" onClick={addNewParcelSlide} className="add-parcel-btn-top">
+                                <span>+ Add Another</span>
+                            </button>
+                        </div>
+
+                        {/* ONLY RENDER THE ACTIVE PARCEL */}
+                        {landParcels.map((parcel, index) => (
+                            index === activeParcelIndex && (
+                                <div key={parcel.id} className="parcel-slide fade-in">
+                                    <div className="parcel-card">
+                                        <div className="parcel-header">
+                                            <h5 className="parcel-title">Plot Details</h5>
+                                            {landParcels.length > 1 && (
+                                                <button type="button" className="remove-btn" onClick={() => {
+                                                    removeParcel(parcel.id)
+                                                    setActiveParcelIndex(Math.max(0, activeParcelIndex - 1))
+                                                }}>🗑️ Remove</button>
+                                            )}
+                                        </div>
+
+                                        <div className="form-group">
+                                            <label>Parcel Name</label>
+                                            <input className="beast-input" placeholder="e.g. North Field" value={parcel.parcelName} onChange={(e) => handleParcelChange(parcel.id, 'parcelName', e.target.value)} />
+                                        </div>
+
+                                        <div className="input-grid-3">
+                                            <div className="form-group">
+                                                <label>Area (Acres)</label>
+                                                <input
+                                                    type="number"
+                                                    className="beast-input"
+                                                    placeholder="Capture GPS points to calculate"
+                                                    value={parcel.areaInAcres}
+                                                    readOnly
+                                                    style={{
+                                                        backgroundColor: 'rgba(100, 255, 218, 0.05)',
+                                                        border: '1px solid rgba(100, 255, 218, 0.3)',
+                                                        cursor: 'not-allowed',
+                                                        color: '#64ffda'
+                                                    }}
+                                                />
+                                            </div>
+                                            <div className="form-group">
+                                                <label>Khata No.</label>
+                                                <input className="beast-input" placeholder="123" value={parcel.khataNum} onChange={(e) => handleParcelChange(parcel.id, 'khataNum', e.target.value)} />
+                                            </div>
+                                            <div className="form-group">
+                                                <label>Plot No.</label>
+                                                <input className="beast-input" placeholder="456" value={parcel.plotNum} onChange={(e) => handleParcelChange(parcel.id, 'plotNum', e.target.value)} />
+                                            </div>
+                                        </div>
+
+                                        <button type="button" className="glass capture-gps-btn" onClick={() => captureGPS(parcel.id)} disabled={capturingGps === parcel.id}>
+                                            {capturingGps === parcel.id ? '🛰️ Capturing...' : `📍 Capture GPS Point (${parcel.coordinates.latitude.length} pts)`}
+                                        </button>
+                                    </div>
+                                </div>
+                            )
+                        ))}
+
+                        {/* LIVE GPS MAP PREVIEW */}
+                        <div className="map-preview-container">
+                            <div className="map-header">
+                                <span className="map-title">📍 Live GPS Preview (Polygon)</span>
+                                <span className="map-hint">Captured points will form a shape here</span>
+                            </div>
+                            <div style={{ height: '300px', width: '100%', borderRadius: '12px', overflow: 'hidden', border: '1px solid rgba(100, 255, 218, 0.3)' }}>
+                                <MapContainer
+                                    center={[20.5937, 78.9629]} // Default to India center
+                                    zoom={4}
+                                    style={{ height: '100%', width: '100%' }}
+                                    scrollWheelZoom={false}
+                                >
+                                    <TileLayer
+                                        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                                        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                                    />
+                                    {landParcels.map((parcel, pIdx) => {
+                                        const positions = parcel.coordinates.latitude.map((lat, i) => [
+                                            parseFloat(lat),
+                                            parseFloat(parcel.coordinates.longitude[i])
+                                        ]);
+
+                                        if (positions.length === 0) return null;
+
+                                        return (
+                                            <React.Fragment key={parcel.id}>
+                                                {positions.length >= 3 && (
+                                                    <Polygon
+                                                        positions={positions}
+                                                        pathOptions={{
+                                                            color: '#64ffda',
+                                                            fillColor: '#64ffda',
+                                                            fillOpacity: 0.3
+                                                        }}
+                                                    />
+                                                )}
+                                                {positions.length > 0 && positions.length < 3 && (
+                                                    positions.map((pos, i) => (
+                                                        <Marker key={`${pIdx}-${i}`} position={pos} />
+                                                    ))
+                                                )}
+                                                {/* Auto-center to the last captured point of the last changed parcel */}
+                                                <ChangeView center={positions[positions.length - 1]} zoom={18} />
+                                            </React.Fragment>
+                                        );
+                                    })}
+                                </MapContainer>
+                            </div>
+                        </div>
+
+                        <div className="action-buttons">
+                            <button type="button" className="glass btn-back" onClick={handleBackParcelStep}>Back</button>
+                            <button type="button" className="beast-btn btn-submit" onClick={handleNextParcelStep}>
+                                {activeParcelIndex < landParcels.length - 1 ? 'Next Parcel 👉' : 'Next Step 👉'}
+                            </button>
+                        </div>
+                    </div>
+                )}
+
+                {/* STEP 3: DOCUMENTS */}
+                {step === 3 && (
+                    <div className="fade-in">
+                        <h4 className="header-title-m3">3. Upload Documents</h4>
+
+                        <div className="form-group">
+                            <label>Farmer Photo</label>
+                            <input type="file" name="photo" accept="image/*" onChange={handleFileChange} className="beast-input" />
+                            {previews.photo && <img src={previews.photo} alt="Preview" className="file-preview-img" />}
+                        </div>
+
+                        <div className="form-group">
+                            <label>Aadhar Card</label>
+                            <input type="file" name="aadharCard" accept="image/*,.pdf" onChange={handleFileChange} className="beast-input" />
+                        </div>
+
+                        <div className="form-group">
+                            <label>Signed Agreement</label>
+                            <input type="file" name="agreement" accept="image/*,.pdf" onChange={handleFileChange} className="beast-input" />
+                        </div>
+
+                        <div className="action-buttons">
+                            <button type="button" className="glass btn-back" onClick={() => setStep(2)}>Back</button>
+                            <button type="button" className="beast-btn btn-submit" onClick={validateStep3}>
+                                Next: Preview 👁️
+                            </button>
+                        </div>
+                    </div>
+                )}
+
+                {/* STEP 4: PREVIEW & SUBMIT */}
+                {step === 4 && (
+                    <div className="fade-in">
+                        <h4 className="header-title-m3 preview-section-title">4. Review Application</h4>
+
+                        {/* Farmer Details Section */}
+                        <div className="preview-section">
+                            <div className="preview-header">
+                                <h5 className="preview-title">👤 Farmer & Location</h5>
+                                <button type="button" className="edit-btn-text" onClick={() => setStep(1)}>Edit</button>
+                            </div>
+                            {/* Horizontal Layout Container */}
+                            <div className="preview-horizontal-container">
+                                <div className="preview-item">
+                                    <span className="preview-label">Full Name</span>
+                                    <span className="preview-value">{formData.farmerName}</span>
+                                </div>
+                                <div className="preview-item">
+                                    <span className="preview-label">Mobile</span>
+                                    <span className="preview-value">{formData.contact}</span>
+                                </div>
+                                <div className="preview-item">
+                                    <span className="preview-label">Gender</span>
+                                    <span className="preview-value">{formData.gender}</span>
+                                </div>
+                                <div className="preview-item">
+                                    <span className="preview-label">Village / GP</span>
+                                    <span className="preview-value">{formData.village}, {formData.grampanchayat}</span>
+                                </div>
+                                <div className="preview-item" style={{ flex: '2 1 300px' }}> {/* Give more space to address */}
+                                    <span className="preview-label">Block / District / State</span>
+                                    <span className="preview-value">{formData.block}, {formData.district}, {formData.state}</span>
+                                </div>
+                                <div className="preview-item">
+                                    <span className="preview-label">Area Type</span>
+                                    <span className="preview-value">{formData.interventionAreaType}</span>
+                                </div>
+                            </div>
+
+                            {formData.interventionAreaType === 'Existing' && (
+                                <div className="preview-horizontal-container" style={{ marginTop: '10px', borderTop: '1px var(--glass-border) solid', paddingTop: '10px' }}>
+                                    <div className="preview-item">
+                                        <span className="preview-label">Plot Size</span>
+                                        <span className="preview-value">{formData.plotSize} HA</span>
+                                    </div>
+                                    <div className="preview-item">
+                                        <span className="preview-label">Plantation Year</span>
+                                        <span className="preview-value">{formData.plantationYear}</span>
+                                    </div>
+                                    <div className="preview-item">
+                                        <span className="preview-label">Species</span>
+                                        <span className="preview-value">{formData.species}</span>
+                                    </div>
+                                    <div className="preview-item">
+                                        <span className="preview-label">Density</span>
+                                        <span className="preview-value">{formData.density}</span>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Parcels Section */}
+                        <div className="preview-section">
+                            <div className="preview-header">
+                                <h5 className="preview-title">🌾 Land Parcels ({landParcels.length})</h5>
+                                <button type="button" className="edit-btn-text" onClick={() => setStep(2)}>Edit</button>
+                            </div>
+                            {landParcels.map((p, i) => (
+                                <div key={p.id} className="parcel-card">
+                                    <div className="parcel-header">
+                                        <h6 className="parcel-title">Parcel #{i + 1}: {p.parcelName || 'Unnamed'}</h6>
+                                    </div>
+                                    <div className="preview-horizontal-container">
+                                        <div className="preview-item">
+                                            <span className="preview-label">Area</span>
+                                            <span className="preview-value">{p.areaInAcres} Acres</span>
+                                        </div>
+                                        <div className="preview-item">
+                                            <span className="preview-label">Plot No</span>
+                                            <span className="preview-value">{p.plotNum || 'N/A'}</span>
+                                        </div>
+                                        <div className="preview-item">
+                                            <span className="preview-label">Crop</span>
+                                            <span className="preview-value">{p.cropType || 'N/A'}</span>
+                                        </div>
+                                        <div className="preview-item">
+                                            <span className="preview-label">GPS Points</span>
+                                            <span className="preview-value">{p.coordinates.latitude.length} Captured</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+
+                        {/* Documents Section */}
+                        <div className="preview-section">
+                            <div className="preview-header">
+                                <h5 className="preview-title">📄 Documents</h5>
+                                <button type="button" className="edit-btn-text" onClick={() => setStep(3)}>Edit</button>
+                            </div>
+                            <div className="document-grid">
+                                <div className="doc-preview">
+                                    {previews.photo ? (
+                                        <img src={previews.photo} alt="Farmer" className="doc-img" />
+                                    ) : <span className="doc-label">No Photo</span>}
+                                </div>
+                                <div className="doc-preview">
+                                    <span className="doc-icon">🆔</span>
+                                    <span className="doc-label">{files.aadharCard ? 'Aadhar Attached' : 'No Aadhar'}</span>
+                                </div>
+                                <div className="doc-preview">
+                                    <span className="doc-icon">📝</span>
+                                    <span className="doc-label">{files.agreement ? 'Agreement Attached' : 'No Agreement'}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="action-buttons">
+                            <button type="button" className="glass btn-back" onClick={() => setStep(3)}>Back</button>
+                            <button type="submit" className="beast-btn btn-submit" disabled={loading}>
+                                {loading ? 'SUBMITTING...' : '✅ CONFIRM & SUBMIT'}
+                            </button>
+                        </div>
+                    </div>
+                )}
+
+            </form>
+        </div>
+    )
+}
+
+export default LandParcelForm
