@@ -19,7 +19,7 @@ export const AuthProvider = ({ children }) => {
 
     const login = async (email, password) => {
         try {
-            const response = await axios.post('http://localhost:8080/api/auth/login', { email, password })
+            const response = await axios.post('https://module1-survey-backend-13977221722.asia-south1.run.app/api/auth/login', { email, password })
             const { token, user: userData } = response.data
 
             localStorage.setItem('token', token)

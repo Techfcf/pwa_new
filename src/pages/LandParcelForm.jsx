@@ -129,19 +129,6 @@ const LandParcelForm = () => {
         village: ''
     })
 
-    // Fetch Initial Data (States)
-    useEffect(() => {
-        const loadStates = async () => {
-            try {
-                const res = await api.getStates()
-                setStates(res.data.data || [])
-            } catch (err) {
-                // console.error("Failed to load states")
-            }
-        }
-        loadStates()
-    }, [])
-
     // --- EDIT MODE LOGIC ---
     const location = useLocation()
     const { editMode, farmerId } = location.state || {}
@@ -237,50 +224,104 @@ const LandParcelForm = () => {
         }
     }, [editMode, farmerId])
 
-    // --- LOCATION FETCHERS (RESTORED) ---
+    // --- LOCATION FETCHERS (RESTORED & IMPROVED) ---
+    // Fetch States
+    useEffect(() => {
+        const loadStates = async () => {
+            try {
+                const result = await locationCache.fetchStates(() => api.getStates(projectCode), projectCode)
+                setStates(result.data.data || [])
+            } catch (err) {
+                console.error("Failed to load states:", err)
+            }
+        }
+        loadStates()
+    }, [projectCode])
+
     // Fetch Districts
     useEffect(() => {
         if (codes.state) {
             const loadDistricts = async () => {
-                const res = await api.getDistricts(codes.state)
-                setDistricts(res.data.data || [])
+                try {
+                    const result = await locationCache.fetchDistricts(
+                        (stateCode) => api.getDistricts(stateCode, projectCode),
+                        codes.state,
+                        projectCode
+                    )
+                    setDistricts(result.data.data || [])
+                } catch (err) {
+                    console.error("Failed to load districts:", err)
+                }
             }
             loadDistricts()
+        } else {
+            setDistricts([])
         }
-    }, [codes.state])
+    }, [codes.state, projectCode])
 
     // Fetch Blocks
     useEffect(() => {
         if (codes.district) {
             const loadBlocks = async () => {
-                const res = await api.getBlocks(codes.district)
-                setBlocks(res.data.data || [])
+                try {
+                    const result = await locationCache.fetchBlocks(
+                        (distCode) => api.getBlocks(distCode, projectCode),
+                        codes.district,
+                        projectCode
+                    )
+                    setBlocks(result.data.data || [])
+                } catch (err) {
+                    console.error("Failed to load blocks:", err)
+                }
             }
             loadBlocks()
+        } else {
+            setBlocks([])
         }
-    }, [codes.district])
+    }, [codes.district, projectCode])
 
     // Fetch Panchayats
     useEffect(() => {
         if (codes.block) {
             const loadPanchayats = async () => {
-                const res = await api.getPanchayats(codes.block)
-                setPanchayats(res.data.data || [])
+                try {
+                    const result = await locationCache.fetchPanchayats(
+                        (blockCode) => api.getPanchayats(blockCode, projectCode),
+                        codes.block,
+                        projectCode
+                    )
+                    setPanchayats(result.data.data || [])
+                } catch (err) {
+                    console.error("Failed to load panchayats:", err)
+                }
             }
             loadPanchayats()
+        } else {
+            setPanchayats([])
         }
-    }, [codes.block])
+    }, [codes.block, projectCode])
 
     // Fetch Villages
     useEffect(() => {
         if (codes.block) {
             const loadVillages = async () => {
-                const res = await api.getVillages(codes.block)
-                setVillages(res.data.data || [])
+                try {
+                    const result = await locationCache.fetchVillages(
+                        () => api.getVillages(codes.block, projectCode, formData.grampanchayat),
+                        codes.block,
+                        projectCode,
+                        formData.grampanchayat
+                    )
+                    setVillages(result.data.data || [])
+                } catch (err) {
+                    console.error("Failed to load villages:", err)
+                }
             }
             loadVillages()
+        } else {
+            setVillages([])
         }
-    }, [codes.block])
+    }, [codes.block, projectCode, formData.grampanchayat])
 
     const handleChange = (e) => {
         const { name, value } = e.target
@@ -290,7 +331,7 @@ const LandParcelForm = () => {
     const handleLocationChange = (e) => {
         const { name, value } = e.target
         const selectedOption = e.target.options[e.target.selectedIndex]
-        const text = selectedOption.text
+        const text = selectedOption?.text || ''
 
         if (name === 'state') {
             setCodes({ state: value, district: '', block: '', panchayat: '', village: '' })
