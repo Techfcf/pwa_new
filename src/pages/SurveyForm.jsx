@@ -590,6 +590,20 @@ const SurveyForm = () => {
                         </div>
 
                         <div style={{ marginBottom: '20px' }}>
+                            <label>Gender Selection</label>
+                            <select
+                                className="beast-input"
+                                name="gender"
+                                value={formData.gender}
+                                onChange={handleChange}
+                            >
+                                <option value="Mixed">Mixed Participants</option>
+                                <option value="Male">All Male</option>
+                                <option value="Female">All Female</option>
+                            </select>
+                        </div>
+
+                        <div style={{ marginBottom: '20px' }}>
                             <label style={{ color: errors.state ? '#ff6b6b' : 'inherit' }}>State</label>
                             <select
                                 className={`beast-input ${errors.state ? 'input-error' : ''}`}
