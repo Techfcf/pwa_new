@@ -35,7 +35,7 @@ const ModuleSelection = () => {
 
             <header className="header-beast animate-slide-up" style={{ marginBottom: '40px', flexWrap: 'wrap', gap: '15px' }}>
                 <div style={{ flex: '1 1 auto', minWidth: '200px' }}>
-                    <h2 className="logo-text">FCF PLATFORM</h2>
+                    <h2 className="logo-text">FIT Climate PLATFORM</h2>
                     <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Welcome, {user?.email?.split('@')[0]}</p>
                 </div>
                 <div style={{ display: 'flex', gap: '10px' }}>
@@ -83,7 +83,7 @@ const ModuleSelection = () => {
             </div>
 
             <p style={{ marginTop: '50px', textAlign: 'center', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                &copy; 2026 FCF INDIA
+                &copy; 2026 FIT Climate
             </p>
         </div>
     )
