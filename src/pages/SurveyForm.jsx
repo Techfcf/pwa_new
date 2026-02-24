@@ -597,9 +597,9 @@ const SurveyForm = () => {
                                 value={formData.gender}
                                 onChange={handleChange}
                             >
-                                <option value="Mixed">Mixed Participants</option>
-                                <option value="Male">All Male</option>
-                                <option value="Female">All Female</option>
+                                <option value="Mixed">Prefer Not to Say</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
                             </select>
                         </div>
 
