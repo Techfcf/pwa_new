@@ -24,7 +24,7 @@ const ChangeView = ({ center, zoom }) => {
     return null;
 }
 
-// Helper function to calculate polygon area in acres from GPS coordinates
+// Helper function to calculate polygon area in hectares from GPS coordinates
 const calculatePolygonArea = (latitudes, longitudes) => {
     if (!latitudes || !longitudes || latitudes.length < 3) return 0;
 
@@ -47,10 +47,10 @@ const calculatePolygonArea = (latitudes, longitudes) => {
 
     area = Math.abs(area * R * R / 2);
 
-    // Convert square meters to acres (1 acre = 4046.86 sq meters)
-    const acres = area / 4046.86;
+    // Convert square meters to hectares (1 hectare = 10,000 sq meters)
+    const hectares = area / 10000;
 
-    return acres.toFixed(2);
+    return hectares.toFixed(3); // More precision for Hectares
 }
 
 const LandParcelForm = () => {
@@ -105,7 +105,7 @@ const LandParcelForm = () => {
         {
             id: 1,
             parcelName: '',
-            areaInAcres: '',
+            areaInHectares: '',
             khataNum: '',
             plotNum: '',
             coordinates: { latitude: [], longitude: [] }
@@ -195,7 +195,7 @@ const LandParcelForm = () => {
                                 return {
                                     id: p.id || Date.now() + Math.random(),
                                     parcelName: p.parcel_name || p.parcelName || '',
-                                    areaInAcres: p.area_in_acres || p.areaInAcres || '',
+                                    areaInHectares: p.area_in_hectares || p.area_in_acres || p.areaInHectares || p.areaInAcres || '',
                                     khataNum: p.khata_num || p.khataNum || '',
                                     plotNum: p.plot_num || p.plotNum || '',
                                     coordinates: { latitude: latList, longitude: lngList }
@@ -356,7 +356,7 @@ const LandParcelForm = () => {
         setLandParcels([...landParcels, {
             id: Date.now(),
             parcelName: '',
-            areaInAcres: '',
+            areaInHectares: '',
             khataNum: '',
             plotNum: '',
             coordinates: { latitude: [], longitude: [] }
@@ -406,7 +406,7 @@ const LandParcelForm = () => {
                     // Auto-calculate area if we have at least 3 points
                     const calculatedArea = newLatitudes.length >= 3
                         ? calculatePolygonArea(newLatitudes, newLongitudes)
-                        : p.areaInAcres;
+                        : p.areaInHectares;
 
                     return {
                         ...p,
@@ -414,7 +414,7 @@ const LandParcelForm = () => {
                             latitude: newLatitudes,
                             longitude: newLongitudes
                         },
-                        areaInAcres: calculatedArea
+                        areaInHectares: calculatedArea
                     }
                 }
                 return p
@@ -455,7 +455,7 @@ const LandParcelForm = () => {
     const validateParcel = (index) => {
         const parcel = landParcels[index]
         if (!parcel.parcelName) { alert("⚠️ Parcel Name is required."); return false; }
-        if (!parcel.areaInAcres) { alert("⚠️ Area in Acres is required."); return false; }
+        if (!parcel.areaInHectares) { alert("⚠️ Area in Hectares is required."); return false; }
         if (!parcel.khataNum) { alert("⚠️ Khata Number is required."); return false; }
         if (!parcel.plotNum) { alert("⚠️ Plot Number is required."); return false; }
         if (parcel.coordinates.latitude.length < 3) {
@@ -490,7 +490,7 @@ const LandParcelForm = () => {
         setLandParcels([...landParcels, {
             id: newId,
             parcelName: '',
-            areaInAcres: '',
+            areaInHectares: '',
             khataNum: '',
             plotNum: '',
             coordinates: { latitude: [], longitude: [] }
@@ -806,12 +806,12 @@ const LandParcelForm = () => {
 
                                         <div className="input-grid-3">
                                             <div className="form-group">
-                                                <label>Area (Acres)</label>
+                                                <label>Area (Hectares)</label>
                                                 <input
                                                     type="number"
                                                     className="beast-input"
                                                     placeholder="Capture GPS points to calculate"
-                                                    value={parcel.areaInAcres}
+                                                    value={parcel.areaInHectares}
                                                     readOnly
                                                     style={{
                                                         backgroundColor: 'rgba(100, 255, 218, 0.05)',
@@ -1003,8 +1003,8 @@ const LandParcelForm = () => {
                                     </div>
                                     <div className="preview-horizontal-container">
                                         <div className="preview-item">
-                                            <span className="preview-label">Area</span>
-                                            <span className="preview-value">{p.areaInAcres} Acres</span>
+                                            <span className="preview-label">Area (HA)</span>
+                                            <span className="preview-value">{p.areaInHectares} HA</span>
                                         </div>
                                         <div className="preview-item">
                                             <span className="preview-label">Plot No</span>
