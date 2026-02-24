@@ -666,7 +666,7 @@ const LandParcelForm = () => {
                         <div className="form-group">
                             <label>Gender</label>
                             <select className="beast-input" name="gender" value={formData.gender} onChange={handleChange} required>
-                                <option value="">Select Gender</option>
+                                <option value="">Prefer Not to Say</option>
                                 <option value="Male">Male</option>
                                 <option value="Female">Female</option>
                             </select>
