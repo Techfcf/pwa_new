@@ -55,7 +55,7 @@ const Login = () => {
                         <svg width="35" height="35" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path></svg>
                     </div>
                     <h1 className="logo-text" style={{ fontSize: '2.2rem', marginBottom: '8px', letterSpacing: '2px' }}>FIT SURVEY</h1>
-                    <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Access your mission portal</p>
+                    
                 </div>
 
                 {error && (
@@ -137,12 +137,12 @@ const Login = () => {
                                 <div className="spinner" style={{ width: '18px', height: '18px', border: '2px solid rgba(255,255,255,0.3)', borderTopColor: 'white', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
                                 VERIFYING...
                             </div>
-                        ) : 'INITIATE LOGIN'}
+                        ) : 'LOGIN'}
                     </button>
                 </form>
 
                 <p style={{ marginTop: '40px', fontSize: '0.8rem', color: 'var(--text-tertiary)', letterSpacing: '1px' }}>
-                    &copy; 2026 FCF INDIA • PWA v2.0
+                    &copy; 2026 FIT Climate• 
                 </p>
             </div>
 
