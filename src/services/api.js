@@ -1,7 +1,7 @@
 import axios from 'axios'
 import { cacheData, getCachedData } from '../utils/indexedDB'
 
-const API_BASE_URL = 'http://localhost:8080/api'
+const API_BASE_URL = 'https://module1-survey-backend-13977221722.asia-south1.run.app/api'
 const API_KEY = 'AIzaSyDYMH6FgbM5lphawDk1vc_DNipWXX_ITOU'
 
 const apiInstance = axios.create({
