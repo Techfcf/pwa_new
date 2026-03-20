@@ -648,8 +648,8 @@ const LandParcelForm = () => {
                                         <input className="beast-input" name="species" value={formData.species} onChange={handleChange} placeholder="e.g. Teak" />
                                     </div>
                                     <div className="form-group">
-                                        <label>Density of Plantation</label>
-                                        <input className="beast-input" name="density" value={formData.density} onChange={handleChange} placeholder="e.g. High/Low" />
+                                        <label>Density of Plantation In 1Ha</label>
+                                        <input className="beast-input" name="density" value={formData.density} onChange={handleChange} placeholder="Enter The Number" />
                                     </div>
                                 </div>
                             </div>
