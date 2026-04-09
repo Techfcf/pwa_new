@@ -54,13 +54,8 @@ const Login = () => {
                     }}>
                         <svg width="35" height="35" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path></svg>
                     </div>
-<<<<<<< HEAD
-                    <h1 className="logo-text" style={{ fontSize: '2.2rem', marginBottom: '8px', letterSpacing: '2px' }}>FIT SURVEY</h1>
-                    
-=======
                     <h1 className="logo-text" style={{ fontSize: '2.2rem', marginBottom: '8px', letterSpacing: '2px' }}>FIT Climate SURVEY</h1>
 
->>>>>>> 73b660d (feat: implement mandatory alerts, gender fix, and GPS relaxation across modules)
                 </div>
 
                 {error && (
@@ -147,11 +142,7 @@ const Login = () => {
                 </form>
 
                 <p style={{ marginTop: '40px', fontSize: '0.8rem', color: 'var(--text-tertiary)', letterSpacing: '1px' }}>
-<<<<<<< HEAD
-                    &copy; 2026 FIT Climate• 
-=======
                     &copy; 2026 FitClimate INDIA •
->>>>>>> 73b660d (feat: implement mandatory alerts, gender fix, and GPS relaxation across modules)
                 </p>
             </div>
 

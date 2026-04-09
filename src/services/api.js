@@ -1,11 +1,7 @@
 import axios from 'axios'
 import { cacheData, getCachedData } from '../utils/indexedDB'
 
-<<<<<<< HEAD
-const API_BASE_URL = 'https://module1-survey-backend-13977221722.asia-south1.run.app/api'
-=======
 const API_MONITORING_URL = 'https://module1-survey-backend-13977221722.asia-south1.run.app/api'
->>>>>>> 73b660d (feat: implement mandatory alerts, gender fix, and GPS relaxation across modules)
 const API_KEY = 'AIzaSyDYMH6FgbM5lphawDk1vc_DNipWXX_ITOU'
 
 // Module 1 Instance (Port 8080)
