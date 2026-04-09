@@ -600,16 +600,10 @@ const SurveyForm = () => {
                                 style={errors.gender ? { borderColor: '#ff6b6b', boxShadow: '0 0 5px rgba(255,107,107,0.3)' } : {}}
                                 required
                             >
-<<<<<<< HEAD
-                                <option value="Mixed">Prefer Not to Say</option>
-                                <option value="Male">Male</option>
-                                <option value="Female">Female</option>
-=======
                                 <option value="">Select Gender</option>
                                 <option value="Male">Male</option>
                                 <option value="Female">Female</option>
                                 <option value="Mixed">Not show</option>
->>>>>>> 73b660d (feat: implement mandatory alerts, gender fix, and GPS relaxation across modules)
                             </select>
                         </div>
 
