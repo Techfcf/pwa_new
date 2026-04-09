@@ -884,7 +884,10 @@ const SurveyForm = () => {
                                 <div className="glass" style={{ padding: '8px', fontSize: '0.75rem' }}>
                                     <div style={{ color: 'var(--text-secondary)', marginBottom: '2px', textAlign: 'center' }}>LATITUDE</div>
                                     <input
-                                        type="text"
+                                        type="number"
+                                        step="any"
+                                        min="-90"
+                                        max="90"
                                         name="latitude"
                                         value={formData.latitude}
                                         onChange={handleChange}
@@ -895,7 +898,10 @@ const SurveyForm = () => {
                                 <div className="glass" style={{ padding: '8px', fontSize: '0.75rem' }}>
                                     <div style={{ color: 'var(--text-secondary)', marginBottom: '2px', textAlign: 'center' }}>LONGITUDE</div>
                                     <input
-                                        type="text"
+                                        type="number"
+                                        step="any"
+                                        min="-180"
+                                        max="180"
                                         name="longitude"
                                         value={formData.longitude}
                                         onChange={handleChange}
