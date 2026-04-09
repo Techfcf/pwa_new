@@ -173,6 +173,12 @@ select.beast-input option {
   box-shadow: var(--shadow-beast);
 }
 
+.module-grid {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: 1fr;
+}
+
 .beast-card::after {
   content: '';
   position: absolute;

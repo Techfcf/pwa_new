@@ -8,6 +8,9 @@ import ModuleSelection from './pages/ModuleSelection'
 import LandParcelForm from './pages/LandParcelForm'
 import LandDashboard from './pages/LandDashboard'
 import LandHistory from './pages/LandHistory'
+import MonitoringDashboard from './pages/MonitoringDashboard'
+import MonitoringHistory from './pages/MonitoringHistory'
+import MonitoringSurveyForm from './pages/MonitoringSurveyForm'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { preCacheAllLocationData, isLocationDataCached } from './utils/preCacheLocations'
 import { syncPendingSubmissions } from './utils/offlineQueue'
@@ -141,6 +144,32 @@ function App() {
                             </ProtectedRoute>
                         }
                     />
+                    {/* MODULE 2 ROUTES (MONITORING) */}
+                    <Route
+                        path="/monitoring/dashboard"
+                        element={
+                            <ProtectedRoute>
+                                <MonitoringDashboard />
+                            </ProtectedRoute>
+                        }
+                    />
+                    <Route
+                        path="/monitoring/survey/:projectCode"
+                        element={
+                            <ProtectedRoute>
+                                <MonitoringSurveyForm />
+                            </ProtectedRoute>
+                        }
+                    />
+                    <Route
+                        path="/monitoring/history"
+                        element={
+                            <ProtectedRoute>
+                                <MonitoringHistory />
+                            </ProtectedRoute>
+                        }
+                    />
+
                     <Route path="*" element={<Navigate to="/" />} />
                 </Routes>
             </Router>

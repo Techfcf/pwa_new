@@ -13,19 +13,28 @@ const ModuleSelection = () => {
             id: 'module1',
             title: 'FPIC Data',
             subtitle: 'Module 1',
-            
+            description: 'Capture FPIC and farmer basic registration data.',
             icon: '📊',
             path: '/crp/dashboard',
             color: 'var(--primary)'
         },
         {
-            id: 'module3',
+            id: 'module2',
             title: 'Land Parcel Data',
-            subtitle: 'Module 3',
+            subtitle: 'Module 2',
             description: 'Track farmer land parcels, crop details and area mapping.',
             icon: '🗺️',
             path: '/land/dashboard',
             color: '#64ffda'
+        },
+        {
+            id: 'module3',
+            title: 'Monitoring Data',
+            subtitle: 'Module 3',
+            description: 'Conduct annual monitoring surveys for plantation sites.',
+            icon: '📉',
+            path: '/monitoring/dashboard',
+            color: '#ffab40'
         }
     ]
 
@@ -53,7 +62,7 @@ const ModuleSelection = () => {
                 <p style={{ color: 'var(--text-secondary)' }}>Choose a module to continue your data collection</p>
             </div>
 
-            <div style={{ display: 'grid', gap: '20px', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))' }}>
+            <div className="module-grid">
                 {modules.map((mod, index) => (
                     <div
                         key={mod.id}

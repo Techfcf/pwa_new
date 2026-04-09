@@ -31,7 +31,7 @@ const LandDashboard = () => {
             <header className="header-beast animate-slide-up" style={{ flexWrap: 'wrap', gap: '10px' }}>
                 <div style={{ flex: '1 1 auto', minWidth: '150px' }}>
                     <div className="logo-text" style={{ fontSize: '1.2rem' }}>LAND DASHBOARD</div>
-                    <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>Module 3 • Project Selection</p>
+                    <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>Module 2 • Project Selection</p>
                 </div>
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                     <button onClick={() => navigate('/land/history')} className="glass" style={{ padding: '6px 12px', color: '#64ffda', cursor: 'pointer', fontWeight: 'bold', fontSize: '0.75rem', whiteSpace: 'nowrap', border: '1px solid #64ffda' }}>

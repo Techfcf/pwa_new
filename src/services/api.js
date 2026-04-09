@@ -1,30 +1,40 @@
 import axios from 'axios'
 import { cacheData, getCachedData } from '../utils/indexedDB'
 
+<<<<<<< HEAD
 const API_BASE_URL = 'https://module1-survey-backend-13977221722.asia-south1.run.app/api'
+=======
+const API_MONITORING_URL = 'https://module1-survey-backend-13977221722.asia-south1.run.app/api'
+>>>>>>> 73b660d (feat: implement mandatory alerts, gender fix, and GPS relaxation across modules)
 const API_KEY = 'AIzaSyDYMH6FgbM5lphawDk1vc_DNipWXX_ITOU'
 
+// Module 1 Instance (Port 8080)
 const apiInstance = axios.create({
-    baseURL: API_BASE_URL,
+    baseURL: 'https://module1-survey-backend-13977221722.asia-south1.run.app/api',
     headers: {
         'x-api-key': API_KEY
     }
 })
 
-// Add a request interceptor to inject JWT token
-apiInstance.interceptors.request.use((config) => {
-    const token = localStorage.getItem('token')
+// Module 2 Instance (Port 8081)
+const apiMonitoringInstance = axios.create({
+    baseURL: API_MONITORING_URL,
+    headers: {
+        'x-api-key': API_KEY
+    }
+})
 
+// Interceptors for Auth
+const authInterceptor = (config) => {
+    const token = localStorage.getItem('token')
     if (token) {
         config.headers['Authorization'] = `Bearer ${token}`
-        // Optionally also put it in x-api-key if that's what backend expects for JWT
-        // backend auth.js says it checks apiKey for JWT if token matches Bearer logic
-        // But Bearer is safer as it's explicit
     }
     return config
-}, (error) => {
-    return Promise.reject(error)
-})
+}
+
+apiInstance.interceptors.request.use(authInterceptor, (error) => Promise.reject(error))
+apiMonitoringInstance.interceptors.request.use(authInterceptor, (error) => Promise.reject(error))
 
 // MODULE 3 API Configuration
 // MODULE 3 API Configuration
@@ -181,6 +191,54 @@ const api = {
         } catch (error) {
             const cached = await getCachedData(`farmer_m3_${id}`)
             if (cached) return { data: { success: true, farmer: cached, offline: true } }
+            throw error
+        }
+    },
+    // --- MONITORING (MODULE 2) APIs ---
+    getMonitoringProjects: async (userEmail) => {
+        const res = await apiMonitoringInstance.get('/projects')
+        if (res.data.success && userEmail) {
+            await cacheData(`projects_m2_${userEmail}`, res.data.projects)
+        }
+        return res
+    },
+    submitMonitoringSurvey: (formData, config = {}) => {
+        return apiMonitoringInstance.post('/submit-survey', formData, {
+            ...config,
+            headers: {
+                ...config.headers,
+                'Content-Type': 'multipart/form-data'
+            }
+        })
+    },
+    getMonitoringSurveys: async (submittedBy = '') => {
+        try {
+            const res = await apiMonitoringInstance.get(`/surveys${submittedBy ? `?submittedBy=${submittedBy}` : ''}`)
+            if (res.data.success) {
+                await cacheData(`history_m2_${submittedBy}`, res.data.surveys)
+                if (res.data.surveys && res.data.surveys.length > 0) {
+                    for (const s of res.data.surveys) {
+                        await cacheData(`survey_m2_${s.id}`, s)
+                    }
+                }
+            }
+            return res
+        } catch (error) {
+            const cached = await getCachedData(`history_m2_${submittedBy}`)
+            if (cached) return { data: { success: true, surveys: cached, offline: true } }
+            throw error
+        }
+    },
+    getMonitoringSurveyById: async (id) => {
+        try {
+            const res = await apiMonitoringInstance.get(`/surveys/${id}`)
+            if (res.data.success) {
+                await cacheData(`survey_m2_${id}`, res.data.survey)
+            }
+            return res
+        } catch (error) {
+            const cached = await getCachedData(`survey_m2_${id}`)
+            if (cached) return { data: { success: true, survey: cached, offline: true } }
             throw error
         }
     },

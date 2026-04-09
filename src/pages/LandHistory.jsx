@@ -32,7 +32,7 @@ const LandHistory = () => {
                 </button>
                 <div style={{ textAlign: 'right' }}>
                     <h3 className="logo-text" style={{ fontSize: '1.2rem', color: '#64ffda' }}>SURVEY HISTORY</h3>
-                    <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>Module 3 • My Submissions</p>
+                    <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>Module 2 • My Submissions</p>
                 </div>
             </header>
 

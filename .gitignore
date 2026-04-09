@@ -7,6 +7,7 @@ build/
 .idea/
 .DS_Store
 module1_survey_backend-main/
-module1_survey_backend-main (1)/
+module1_survey_backend-main*/
+module2_survey_backend/
 *.xlsx
 xlsx_preview.json

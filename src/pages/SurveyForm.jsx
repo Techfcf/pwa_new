@@ -346,24 +346,23 @@ const SurveyForm = () => {
     }
 
     const validateStep = (currentStep) => {
-        let newErrors = {}
+        const newErrors = {}
         if (currentStep === 1) {
             if (!formData.facilitator_name) newErrors.facilitator_name = 'Required'
-            if (!formData.state) newErrors.state = 'Required'
-            if (!formData.district) newErrors.district = 'Required'
+            if (!formData.gender) newErrors.gender = 'Required'
+            if (!codes.state && !formData.state) newErrors.state = 'Required'
+            if (!codes.district && !formData.district) newErrors.district = 'Required'
         } else if (currentStep === 2) {
-            if (!formData.block) newErrors.block = 'Required'
-            if (!formData.gram_panchayat) newErrors.gram_panchayat = 'Required'
-            if (!formData.village) newErrors.village = 'Required'
-            if (!formData.latitude || !formData.longitude) newErrors.location = 'GPS Capture Required'
+            if (!codes.block && !formData.block) newErrors.block = 'Required'
+            if (!codes.panchayat && !formData.gram_panchayat) newErrors.gram_panchayat = 'Required'
+            if (!codes.village && !formData.village) newErrors.village = 'Required'
         } else if (currentStep === 3) {
-            if (!isEdit) {
-                if (!files.attendanceSheet) newErrors.attendanceSheet = 'Required'
-                if (!files.fcfBanner) newErrors.fcfBanner = 'Required'
-                if (!files.groupPhoto) newErrors.groupPhoto = 'Required'
-            }
+            if (!formData.no_of_male && formData.no_of_male !== 0) newErrors.no_of_male = 'Required'
+            if (!formData.no_of_female && formData.no_of_female !== 0) newErrors.no_of_female = 'Required'
+            if (!files.attendanceSheet && !isEdit) newErrors.attendanceSheet = 'Required'
+            if (!files.fcfBanner && !isEdit) newErrors.fcfBanner = 'Required'
+            if (!files.groupPhoto && !isEdit) newErrors.groupPhoto = 'Required'
         }
-
         setErrors(newErrors)
         return Object.keys(newErrors).length === 0
     }
@@ -572,7 +571,6 @@ const SurveyForm = () => {
                                 className={`beast-input ${errors.facilitator_name ? 'input-error' : ''}`}
                                 name="facilitator_name"
                                 value={formData.facilitator_name}
-                                required
                                 onChange={(e) => {
                                     handleChange(e)
                                     setErrors(prev => ({ ...prev, facilitator_name: '' }))
@@ -590,16 +588,28 @@ const SurveyForm = () => {
                         </div>
 
                         <div style={{ marginBottom: '20px' }}>
-                            <label>Gender Selection</label>
+                            <label style={{ color: errors.gender ? '#ff6b6b' : 'inherit' }}>Gender Selection</label>
                             <select
-                                className="beast-input"
+                                className={`beast-input ${errors.gender ? 'input-error' : ''}`}
                                 name="gender"
                                 value={formData.gender}
-                                onChange={handleChange}
+                                onChange={(e) => {
+                                    handleChange(e)
+                                    setErrors(prev => ({ ...prev, gender: '' }))
+                                }}
+                                style={errors.gender ? { borderColor: '#ff6b6b', boxShadow: '0 0 5px rgba(255,107,107,0.3)' } : {}}
+                                required
                             >
+<<<<<<< HEAD
                                 <option value="Mixed">Prefer Not to Say</option>
                                 <option value="Male">Male</option>
                                 <option value="Female">Female</option>
+=======
+                                <option value="">Select Gender</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                                <option value="Mixed">Not show</option>
+>>>>>>> 73b660d (feat: implement mandatory alerts, gender fix, and GPS relaxation across modules)
                             </select>
                         </div>
 
@@ -609,7 +619,6 @@ const SurveyForm = () => {
                                 className={`beast-input ${errors.state ? 'input-error' : ''}`}
                                 name="state"
                                 value={codes.state}
-                                required
                                 onChange={(e) => {
                                     handleLocationChange(e)
                                     setErrors(prev => ({ ...prev, state: '' }))
@@ -641,14 +650,17 @@ const SurveyForm = () => {
                                     name="district"
                                     value={formData.district}
                                     placeholder="Type District Name"
-                                    onChange={handleChange}
+                                    onChange={(e) => {
+                                        handleChange(e)
+                                        setErrors(prev => ({ ...prev, district: '' }))
+                                    }}
+                                    style={errors.district ? { borderColor: '#ff6b6b', boxShadow: '0 0 5px rgba(255,107,107,0.3)' } : {}}
                                 />
                             ) : (
                                 <select
                                     className={`beast-input ${errors.district ? 'input-error' : ''}`}
                                     name="district"
                                     value={codes.district}
-                                    required
                                     disabled={!codes.state}
                                     onChange={(e) => {
                                         handleLocationChange(e)
@@ -691,18 +703,22 @@ const SurveyForm = () => {
                                     placeholder="Type Block Name"
                                     name="block"
                                     value={formData.block}
-                                    onChange={handleChange}
+                                    onChange={(e) => {
+                                        handleChange(e)
+                                        setErrors(prev => ({ ...prev, block: '' }))
+                                    }}
+                                    style={errors.block ? { borderColor: '#ff6b6b', boxShadow: '0 0 5px rgba(255,107,107,0.3)' } : {}}
                                 />
                             ) : (
                                 <select
                                     className={`beast-input ${errors.block ? 'input-error' : ''}`}
                                     name="block"
                                     value={codes.block}
-                                    required
                                     onChange={(e) => {
                                         handleLocationChange(e)
                                         setErrors(prev => ({ ...prev, block: '' }))
                                     }}
+                                    style={errors.block ? { borderColor: '#ff6b6b', boxShadow: '0 0 5px rgba(255,107,107,0.3)' } : {}}
                                     disabled={!codes.district}
                                 >
                                     <option value="">Select Block</option>
@@ -732,18 +748,22 @@ const SurveyForm = () => {
                                     placeholder="Type GP Name"
                                     name="gram_panchayat"
                                     value={formData.gram_panchayat}
-                                    onChange={handleChange}
+                                    onChange={(e) => {
+                                        handleChange(e)
+                                        setErrors(prev => ({ ...prev, gram_panchayat: '' }))
+                                    }}
+                                    style={errors.gram_panchayat ? { borderColor: '#ff6b6b', boxShadow: '0 0 5px rgba(255,107,107,0.3)' } : {}}
                                 />
                             ) : (
                                 <select
                                     className={`beast-input ${errors.gram_panchayat ? 'input-error' : ''}`}
                                     name="gram_panchayat"
                                     value={codes.panchayat}
-                                    required
                                     onChange={(e) => {
                                         handleLocationChange(e)
                                         setErrors(prev => ({ ...prev, gram_panchayat: '' }))
                                     }}
+                                    style={errors.gram_panchayat ? { borderColor: '#ff6b6b', boxShadow: '0 0 5px rgba(255,107,107,0.3)' } : {}}
                                     disabled={!codes.block && !manualEntry.block} // Enable if block is manual
                                 >
                                     <option value="">Select Gram Panchayat</option>
@@ -773,18 +793,22 @@ const SurveyForm = () => {
                                     placeholder="Type Village Name"
                                     name="village"
                                     value={formData.village}
-                                    onChange={handleChange}
+                                    onChange={(e) => {
+                                        handleChange(e)
+                                        setErrors(prev => ({ ...prev, village: '' }))
+                                    }}
+                                    style={errors.village ? { borderColor: '#ff6b6b', boxShadow: '0 0 5px rgba(255,107,107,0.3)' } : {}}
                                 />
                             ) : (
                                 <select
                                     className={`beast-input ${errors.village ? 'input-error' : ''}`}
                                     name="village"
                                     value={codes.village}
-                                    required
                                     onChange={(e) => {
                                         handleLocationChange(e)
                                         setErrors(prev => ({ ...prev, village: '' }))
                                     }}
+                                    style={errors.village ? { borderColor: '#ff6b6b', boxShadow: '0 0 5px rgba(255,107,107,0.3)' } : {}}
                                     disabled={(!codes.block && !manualEntry.block)}
                                 >
                                     <option value="">Select Village</option>
@@ -795,12 +819,32 @@ const SurveyForm = () => {
 
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', marginBottom: '20px' }}>
                             <div>
-                                <label>Male Count</label>
-                                <input className="beast-input" type="number" name="no_of_male" value={formData.no_of_male} onChange={handleChange} />
+                                <label style={{ color: errors.no_of_male ? '#ff6b6b' : 'inherit' }}>Male Count</label>
+                                <input
+                                    className={`beast-input ${errors.no_of_male ? 'input-error' : ''}`}
+                                    type="number"
+                                    name="no_of_male"
+                                    value={formData.no_of_male}
+                                    onChange={(e) => {
+                                        handleChange(e)
+                                        setErrors(prev => ({ ...prev, no_of_male: '' }))
+                                    }}
+                                    style={errors.no_of_male ? { borderColor: '#ff6b6b', boxShadow: '0 0 5px rgba(255,107,107,0.3)' } : {}}
+                                />
                             </div>
                             <div>
-                                <label>Female Count</label>
-                                <input className="beast-input" type="number" name="no_of_female" value={formData.no_of_female} onChange={handleChange} />
+                                <label style={{ color: errors.no_of_female ? '#ff6b6b' : 'inherit' }}>Female Count</label>
+                                <input
+                                    className={`beast-input ${errors.no_of_female ? 'input-error' : ''}`}
+                                    type="number"
+                                    name="no_of_female"
+                                    value={formData.no_of_female}
+                                    onChange={(e) => {
+                                        handleChange(e)
+                                        setErrors(prev => ({ ...prev, no_of_female: '' }))
+                                    }}
+                                    style={errors.no_of_female ? { borderColor: '#ff6b6b', boxShadow: '0 0 5px rgba(255,107,107,0.3)' } : {}}
+                                />
                             </div>
                         </div>
 
@@ -842,18 +886,30 @@ const SurveyForm = () => {
                                 {locationStatus === 'Fetching' ? 'ACQUIRING SIGNAL...' : 'CAPTURE GPS LOCATION'}
                             </button>
 
-                            {formData.latitude && (
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                                    <div className="glass" style={{ padding: '8px', fontSize: '0.75rem', textAlign: 'center' }}>
-                                        <div style={{ color: 'var(--text-secondary)', marginBottom: '2px' }}>LATITUDE</div>
-                                        <div style={{ color: 'white', fontWeight: '600' }}>{formData.latitude}</div>
-                                    </div>
-                                    <div className="glass" style={{ padding: '8px', fontSize: '0.75rem', textAlign: 'center' }}>
-                                        <div style={{ color: 'var(--text-secondary)', marginBottom: '2px' }}>LONGITUDE</div>
-                                        <div style={{ color: 'white', fontWeight: '600' }}>{formData.longitude}</div>
-                                    </div>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                                <div className="glass" style={{ padding: '8px', fontSize: '0.75rem' }}>
+                                    <div style={{ color: 'var(--text-secondary)', marginBottom: '2px', textAlign: 'center' }}>LATITUDE</div>
+                                    <input
+                                        type="text"
+                                        name="latitude"
+                                        value={formData.latitude}
+                                        onChange={handleChange}
+                                        placeholder="Manual Lat"
+                                        style={{ width: '100%', background: 'transparent', border: 'none', color: 'white', fontWeight: '600', textAlign: 'center', outline: 'none' }}
+                                    />
                                 </div>
-                            )}
+                                <div className="glass" style={{ padding: '8px', fontSize: '0.75rem' }}>
+                                    <div style={{ color: 'var(--text-secondary)', marginBottom: '2px', textAlign: 'center' }}>LONGITUDE</div>
+                                    <input
+                                        type="text"
+                                        name="longitude"
+                                        value={formData.longitude}
+                                        onChange={handleChange}
+                                        placeholder="Manual Long"
+                                        style={{ width: '100%', background: 'transparent', border: 'none', color: 'white', fontWeight: '600', textAlign: 'center', outline: 'none' }}
+                                    />
+                                </div>
+                            </div>
                         </div>
 
                         <div style={{ display: 'flex', gap: '10px' }}>

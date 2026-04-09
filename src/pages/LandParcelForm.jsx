@@ -325,6 +325,16 @@ const LandParcelForm = () => {
 
     const handleChange = (e) => {
         const { name, value } = e.target
+        
+        // Mobile number validation: only allow digits and max 10 characters
+        if (name === 'contact') {
+            const numericValue = value.replace(/\D/g, '')
+            if (numericValue.length <= 10) {
+                setFormData(prev => ({ ...prev, [name]: numericValue }))
+            }
+            return
+        }
+
         setFormData(prev => ({ ...prev, [name]: value }))
     }
 
@@ -444,8 +454,8 @@ const LandParcelForm = () => {
             }
         }
 
-        if (formData.contact.length !== 10) {
-            alert("⚠️ Mobile number must be exactly 10 digits.")
+        if (!/^[6-9]\d{9}$/.test(formData.contact)) {
+            alert("⚠️ Mobile number must be exactly 10 digits and start with 6, 7, 8, or 9.")
             return false
         }
         setStep(2)
@@ -609,7 +619,7 @@ const LandParcelForm = () => {
                 </button>
                 <div className="header-right">
                     <h3 className="logo-text">LAND DATABANK</h3>
-                    <p className="step-indicator">Step {step} of 4 • Module 3</p>
+                    <p className="step-indicator">Step {step} of 4 • Module 2</p>
                 </div>
             </header>
 
@@ -908,17 +918,48 @@ const LandParcelForm = () => {
                         <div className="form-group">
                             <label>Farmer Photo</label>
                             <input type="file" name="photo" accept="image/*" onChange={handleFileChange} className="beast-input" />
-                            {previews.photo && <img src={previews.photo} alt="Preview" className="file-preview-img" />}
+                            {previews.photo && (
+                                <div className="file-preview-container" onClick={() => window.open(previews.photo, '_blank')}>
+                                    <img src={previews.photo} alt="Preview" className="file-preview-img" />
+                                    <div className="preview-overlay">👁️ View Full</div>
+                                </div>
+                            )}
                         </div>
 
                         <div className="form-group">
                             <label>Aadhar Card</label>
                             <input type="file" name="aadharCard" accept="image/*,.pdf" onChange={handleFileChange} className="beast-input" />
+                            {previews.aadharCard && (
+                                <div className="file-preview-container" onClick={() => window.open(previews.aadharCard, '_blank')}>
+                                    {files.aadharCard?.type?.includes('pdf') ? (
+                                        <div className="pdf-preview-box">
+                                            <span style={{ fontSize: '2rem' }}>📄</span>
+                                            <span>View Aadhar PDF</span>
+                                        </div>
+                                    ) : (
+                                        <img src={previews.aadharCard} alt="Aadhar Preview" className="file-preview-img" />
+                                    )}
+                                    <div className="preview-overlay">👁️ View Full</div>
+                                </div>
+                            )}
                         </div>
 
                         <div className="form-group">
                             <label>Signed Agreement</label>
                             <input type="file" name="agreement" accept="image/*,.pdf" onChange={handleFileChange} className="beast-input" />
+                            {previews.agreement && (
+                                <div className="file-preview-container" onClick={() => window.open(previews.agreement, '_blank')}>
+                                    {files.agreement?.type?.includes('pdf') ? (
+                                        <div className="pdf-preview-box">
+                                            <span style={{ fontSize: '2rem' }}>📄</span>
+                                            <span>View Agreement PDF</span>
+                                        </div>
+                                    ) : (
+                                        <img src={previews.agreement} alt="Agreement Preview" className="file-preview-img" />
+                                    )}
+                                    <div className="preview-overlay">👁️ View Full</div>
+                                </div>
+                            )}
                         </div>
 
                         <div className="action-buttons">
