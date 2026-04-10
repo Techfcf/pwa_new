@@ -666,8 +666,8 @@ const LandParcelForm = () => {
                         )}
 
                         <div className="form-group">
-                            <label>Full Name</label>
-                            <input className="beast-input" name="farmerName" value={formData.farmerName} onChange={handleChange} required placeholder="Farmer Name" />
+                            <label>Farmer Name</label>
+                            <input className="beast-input" name="farmerName" value={formData.farmerName} onChange={handleChange} required placeholder="eg.-Aman,Suryakant,Akash" />
                         </div>
                         <div className="form-group">
                             <label>Mobile Number</label>
@@ -812,7 +812,7 @@ const LandParcelForm = () => {
 
                                         <div className="form-group">
                                             <label>Farmer Name</label>
-                                            <input className="beast-input" placeholder="e.g. North Field" value={parcel.parcelName} onChange={(e) => handleParcelChange(parcel.id, 'parcelName', e.target.value)} />
+                                            <input className="beast-input" placeholder="e.g. Suryakant Patel" value={parcel.parcelName} onChange={(e) => handleParcelChange(parcel.id, 'parcelName', e.target.value)} />
                                         </div>
 
                                         <div className="input-grid-3">
