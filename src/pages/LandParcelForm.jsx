@@ -468,8 +468,8 @@ const LandParcelForm = () => {
         if (!parcel.areaInHectares) { alert("⚠️ Area in Hectares is required."); return false; }
         if (!parcel.khataNum) { alert("⚠️ Khata Number is required."); return false; }
         if (!parcel.plotNum) { alert("⚠️ Plot Number is required."); return false; }
-        if (parcel.coordinates.latitude.length < 3) {
-            alert(`⚠️ Please capture at least 3 GPS points for "${parcel.parcelName}". Currently: ${parcel.coordinates.latitude.length}`)
+        if (parcel.coordinates.latitude.length === 0 || (!parcel.coordinates.latitude[0] && !parcel.coordinates.longitude[0])) {
+            alert(`⚠️ Please manually enter at least 1 coordinate or capture GPS points for "${parcel.parcelName}".`)
             return false
         }
         return true
@@ -820,16 +820,11 @@ const LandParcelForm = () => {
                                                 <label>Area (Hectares)</label>
                                                 <input
                                                     type="number"
+                                                    step="any"
                                                     className="beast-input"
-                                                    placeholder="Capture GPS points to calculate"
+                                                    placeholder="Enter Area in HA"
                                                     value={parcel.areaInHectares}
-                                                    readOnly
-                                                    style={{
-                                                        backgroundColor: 'rgba(100, 255, 218, 0.05)',
-                                                        border: '1px solid rgba(100, 255, 218, 0.3)',
-                                                        cursor: 'not-allowed',
-                                                        color: '#64ffda'
-                                                    }}
+                                                    onChange={(e) => handleParcelChange(parcel.id, 'areaInHectares', e.target.value)}
                                                 />
                                             </div>
                                             <div className="form-group">
@@ -839,6 +834,39 @@ const LandParcelForm = () => {
                                             <div className="form-group">
                                                 <label>Plot No.</label>
                                                 <input className="beast-input" placeholder="456" value={parcel.plotNum} onChange={(e) => handleParcelChange(parcel.id, 'plotNum', e.target.value)} />
+                                            </div>
+                                        </div>
+
+                                        <div className="input-grid-2">
+                                            <div className="form-group">
+                                                <label>Latitude (Manual)</label>
+                                                <input
+                                                    type="number"
+                                                    step="any"
+                                                    className="beast-input"
+                                                    placeholder="e.g. 23.4567"
+                                                    value={parcel.coordinates?.latitude?.[0] !== undefined ? parcel.coordinates.latitude[0] : ''}
+                                                    onChange={(e) => {
+                                                        const newLat = [...(parcel.coordinates?.latitude || [])]
+                                                        newLat[0] = e.target.value
+                                                        handleParcelChange(parcel.id, 'coordinates', { ...parcel.coordinates, latitude: newLat })
+                                                    }}
+                                                />
+                                            </div>
+                                            <div className="form-group">
+                                                <label>Longitude (Manual)</label>
+                                                <input
+                                                    type="number"
+                                                    step="any"
+                                                    className="beast-input"
+                                                    placeholder="e.g. 85.3456"
+                                                    value={parcel.coordinates?.longitude?.[0] !== undefined ? parcel.coordinates.longitude[0] : ''}
+                                                    onChange={(e) => {
+                                                        const newLon = [...(parcel.coordinates?.longitude || [])]
+                                                        newLon[0] = e.target.value
+                                                        handleParcelChange(parcel.id, 'coordinates', { ...parcel.coordinates, longitude: newLon })
+                                                    }}
+                                                />
                                             </div>
                                         </div>
 
@@ -871,7 +899,7 @@ const LandParcelForm = () => {
                                         const positions = parcel.coordinates.latitude.map((lat, i) => [
                                             parseFloat(lat),
                                             parseFloat(parcel.coordinates.longitude[i])
-                                        ]);
+                                        ]).filter(pos => !isNaN(pos[0]) && !isNaN(pos[1]));
 
                                         if (positions.length === 0) return null;
 
