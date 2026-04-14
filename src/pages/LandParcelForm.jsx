@@ -470,6 +470,25 @@ const LandParcelForm = () => {
             }
         }
 
+        // Farmer Name Authentication / Validation
+        const bannedNames = ['integrator', 'integrater', 'test', 'demo', 'asdf', 'unknown', 'system', 'admin', 'operator'];
+        const playerName = formData.farmerName.toLowerCase().trim();
+        
+        if (playerName.length < 3) {
+            alert("⚠️ Farmer Name is too short. Please enter an authentic full name.");
+            return false;
+        }
+
+        if (bannedNames.some(banned => playerName.includes(banned))) {
+            alert("⚠️ Invalid Farmer Name detected. Please enter the actual name of the farmer (no placeholders or system names).");
+            return false;
+        }
+
+        if (/[0-9]/.test(playerName)) {
+            alert("⚠️ Numeric characters are not allowed in the Farmer Name.");
+            return false;
+        }
+
         if (formData.interventionAreaType === 'Existing') {
             if (!formData.plotSize || !formData.plantationYear || !formData.species || !formData.density) {
                 alert("⚠️ Please fill all Plantation Details for 'Existing' type.")
