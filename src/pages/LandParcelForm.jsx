@@ -405,17 +405,13 @@ const LandParcelForm = () => {
                     const newLatitudes = [...p.coordinates.latitude, lat];
                     const newLongitudes = [...p.coordinates.longitude, lng];
 
-                    const calculatedArea = newLatitudes.length >= 3
-                        ? calculatePolygonArea(newLatitudes, newLongitudes)
-                        : p.areaInHectares;
-
                     return {
                         ...p,
                         coordinates: {
                             latitude: newLatitudes,
                             longitude: newLongitudes
-                        },
-                        areaInHectares: calculatedArea
+                        }
+                        // Area is kept manual, not auto-calculated here
                     }
                 }
                 return p
