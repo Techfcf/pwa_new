@@ -197,7 +197,7 @@ const LandParcelForm = () => {
                                 return {
                                     id: p.id || Date.now() + Math.random(),
                                     parcelName: p.parcel_name || p.parcelName || '',
-                                    areaInHectares: p.area_in_hectares || p.area_in_acres || p.areaInHectares || p.areaInAcres || '',
+                                    areaInHectares: p.area_in_hectares || p.area_ha || p.total_area_ha || p.total_area || p.area_in_acres || p.areaInHectares || p.areaInAcres || '',
                                     khataNum: p.khata_num || p.khataNum || '',
                                     plotNum: p.plot_num || p.plotNum || '',
                                     coordinates: { latitude: latList, longitude: lngList }
@@ -324,6 +324,42 @@ const LandParcelForm = () => {
             setVillages([])
         }
     }, [codes.block, projectCode, formData.grampanchayat])
+
+    // --- RE-HYDRATION LOGIC FOR EDIT MODE (Mapping Names back to IDs) ---
+    useEffect(() => {
+        if (editMode && states.length > 0 && formData.state && !codes.state) {
+            const found = states.find(s => s.name === formData.state)
+            if (found) setCodes(prev => ({ ...prev, state: found.id }))
+        }
+    }, [editMode, states, formData.state])
+
+    useEffect(() => {
+        if (editMode && districts.length > 0 && formData.district && !codes.district) {
+            const found = districts.find(d => d.name === formData.district)
+            if (found) setCodes(prev => ({ ...prev, district: found.id }))
+        }
+    }, [editMode, districts, formData.district])
+
+    useEffect(() => {
+        if (editMode && blocks.length > 0 && formData.block && !codes.block) {
+            const found = blocks.find(b => b.name === formData.block)
+            if (found) setCodes(prev => ({ ...prev, block: found.id }))
+        }
+    }, [editMode, blocks, formData.block])
+
+    useEffect(() => {
+        if (editMode && panchayats.length > 0 && formData.grampanchayat && !codes.panchayat) {
+            const found = panchayats.find(p => p.name === formData.grampanchayat)
+            if (found) setCodes(prev => ({ ...prev, panchayat: found.id }))
+        }
+    }, [editMode, panchayats, formData.grampanchayat])
+
+    useEffect(() => {
+        if (editMode && villages.length > 0 && formData.village && !codes.village) {
+            const found = villages.find(v => v.name === formData.village)
+            if (found) setCodes(prev => ({ ...prev, village: found.id }))
+        }
+    }, [editMode, villages, formData.village])
 
     const handleChange = (e) => {
         const { name, value } = e.target
