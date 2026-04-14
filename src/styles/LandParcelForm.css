@@ -445,6 +445,30 @@
     gap: 8px;
     color: var(--text-secondary);
     font-size: 0.65rem;
-    text-align: center;
-    padding: 10px;
+.beast-error-msg {
+    color: #ff6b6b;
+    font-size: 0.75rem;
+    margin-top: 6px;
+    margin-left: 4px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    animation: fadeInError 0.3s ease-out;
 }
+
+.input-error {
+    border: 1px solid #ff6b6b !important;
+    background: rgba(255, 107, 107, 0.05) !important;
+}
+
+@keyframes fadeInError {
+    from {
+        opacity: 0;
+        transform: translateY(-5px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}

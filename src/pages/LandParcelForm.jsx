@@ -131,6 +131,8 @@ const LandParcelForm = () => {
         village: ''
     })
 
+    const [errors, setErrors] = useState({})
+
     // --- EDIT MODE LOGIC ---
     const location = useLocation()
     const { editMode, farmerId } = location.state || {}
@@ -363,6 +365,11 @@ const LandParcelForm = () => {
 
     const handleChange = (e) => {
         const { name, value } = e.target
+
+        // Clear error when user starts typing
+        if (errors[name]) {
+            setErrors(prev => ({ ...prev, [name]: '' }))
+        }
         
         // Mobile number validation: only allow digits and max 10 characters
         if (name === 'contact') {
@@ -475,18 +482,23 @@ const LandParcelForm = () => {
         const playerName = formData.farmerName.toLowerCase().trim();
         
         if (playerName.length < 3) {
-            alert("⚠️ Farmer Name is too short. Please enter an authentic full name.");
+            setErrors(prev => ({ ...prev, farmerName: "Name is too short. Please enter an authentic full name." }));
             return false;
         }
 
         if (bannedNames.some(banned => playerName.includes(banned))) {
-            alert("⚠️ Invalid Farmer Name detected. Please enter the actual name of the farmer (no placeholders or system names).");
+            setErrors(prev => ({ ...prev, farmerName: "Invalid name! Please enter the actual farmer name (no system names)." }));
             return false;
         }
 
         if (/[0-9]/.test(playerName)) {
-            alert("⚠️ Numeric characters are not allowed in the Farmer Name.");
+            setErrors(prev => ({ ...prev, farmerName: "Numbers are not allowed in the Farmer Name." }));
             return false;
+        }
+
+        if (/[!@#$%^&*(),.?":{}|<>]/.test(playerName)) {
+             setErrors(prev => ({ ...prev, farmerName: "Special characters are not allowed." }));
+             return false;
         }
 
         if (formData.interventionAreaType === 'Existing') {
@@ -718,7 +730,20 @@ const LandParcelForm = () => {
 
                         <div className="form-group">
                             <label>Farmer Name</label>
-                            <input className="beast-input" name="farmerName" value={formData.farmerName} onChange={handleChange} required placeholder="eg.-Aman,Suryakant,Akash" />
+                            <input 
+                                className={`beast-input ${errors.farmerName ? 'input-error' : ''}`}
+                                name="farmerName" 
+                                value={formData.farmerName} 
+                                onChange={handleChange} 
+                                required 
+                                placeholder="eg.-Aman,Suryakant,Akash" 
+                            />
+                            {errors.farmerName && (
+                                <div className="beast-error-msg">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                                    {errors.farmerName}
+                                </div>
+                            )}
                         </div>
                         <div className="form-group">
                             <label>Mobile Number</label>
