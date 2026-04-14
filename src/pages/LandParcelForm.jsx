@@ -197,7 +197,7 @@ const LandParcelForm = () => {
                                 return {
                                     id: p.id || Date.now() + Math.random(),
                                     parcelName: p.parcel_name || p.parcelName || '',
-                                    areaInHectares: p.area_in_hectares || p.area_ha || p.total_area_ha || p.total_area || p.area_in_acres || p.areaInHectares || p.areaInAcres || '',
+                                    areaInHectares: p.area_in_hectares || p.area_ha || p.total_area || p.area_in_acres || p.areaInAcres || '',
                                     khataNum: p.khata_num || p.khataNum || '',
                                     plotNum: p.plot_num || p.plotNum || '',
                                     coordinates: { latitude: latList, longitude: lngList }
@@ -849,15 +849,27 @@ const LandParcelForm = () => {
 
                                         <div className="input-grid-3">
                                             <div className="form-group">
-                                                <label>Area (Hectares)</label>
-                                                <input
-                                                    type="number"
-                                                    step="any"
-                                                    className="beast-input"
-                                                    placeholder="Enter Area in HA"
-                                                    value={parcel.areaInHectares}
-                                                    onChange={(e) => handleParcelChange(parcel.id, 'areaInHectares', e.target.value)}
-                                                />
+                                                <label>Area in Hectares</label>
+                                                <div className="area-calculation-box" style={{ display: 'flex', gap: '10px' }}>
+                                                    <input
+                                                        type="number"
+                                                        step="any"
+                                                        className="beast-input"
+                                                        style={{ flex: 1 }}
+                                                        placeholder="Enter Area in HA"
+                                                        value={parcel.areaInHectares}
+                                                        onChange={(e) => handleParcelChange(parcel.id, 'areaInHectares', e.target.value)}
+                                                    />
+                                                    <button type="button" className="glass" style={{ padding: '0 15px', color: '#64ffda', border: '1px solid #64ffda', cursor: 'pointer', borderRadius: '8px', fontSize: '0.8rem' }} onClick={() => {
+                                                        const area = calculatePolygonArea(parcel.coordinates.latitude, parcel.coordinates.longitude);
+                                                        if (area > 0) {
+                                                            handleParcelChange(parcel.id, 'areaInHectares', area);
+                                                            alert(`✓ Calculated Area: ${area} hectares`);
+                                                        } else {
+                                                            alert("⚠️ Please capture or enter at least 3 GPS points to calculate area.");
+                                                        }
+                                                    }}>Auto-Calculate</button>
+                                                </div>
                                             </div>
                                             <div className="form-group">
                                                 <label>Khata No.</label>

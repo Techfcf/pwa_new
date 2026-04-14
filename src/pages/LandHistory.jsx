@@ -85,9 +85,14 @@ const LandHistory = () => {
                                         <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
                                             Location: <span style={{ color: 'white' }}>{m.district}, {m.state}</span>
                                         </span>
-                                        <span style={{ fontSize: '0.7rem', color: 'var(--primary)', fontWeight: 'bold' }}>
-                                            🗺️ {m.totalParcels || 0} Parcels
-                                        </span>
+                                        <div style={{ display: 'flex', gap: '10px' }}>
+                                            <span style={{ fontSize: '0.7rem', color: 'var(--primary)', fontWeight: 'bold' }}>
+                                                🗺️ {m.totalParcels || 0} Parcels
+                                            </span>
+                                            <span style={{ fontSize: '0.7rem', color: '#ffab40', fontWeight: 'bold' }}>
+                                                📏 {m.totalArea || 0} HA
+                                            </span>
+                                        </div>
                                     </div>
                                     <button
                                         className="glass"
