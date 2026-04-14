@@ -425,6 +425,13 @@ const MonitoringSurveyForm = () => {
 
     return (
         <div className="app-container">
+            {loading && (
+                <div className="loading-overlay">
+                    <div className="loading-spinner"></div>
+                    <p>Processing Submission...</p>
+                    <small>Please wait, do not close the app.</small>
+                </div>
+            )}
             <header className="header-beast animate-slide-up">
                 <button onClick={() => navigate('/monitoring/dashboard')} className="glass" style={{ padding: '10px', color: 'white' }}>
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>

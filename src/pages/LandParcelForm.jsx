@@ -638,6 +638,13 @@ const LandParcelForm = () => {
 
     return (
         <div className="app-container">
+            {loading && (
+                <div className="loading-overlay">
+                    <div className="loading-spinner"></div>
+                    <p>Processing Submission...</p>
+                    <small>Please wait, do not close the app.</small>
+                </div>
+            )}
             <header className="header-beast animate-slide-up">
                 <button type="button" onClick={() => navigate('/land/dashboard')} className="glass header-back-arrow" >
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#64ffda" strokeWidth="3"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
