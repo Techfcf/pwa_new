@@ -496,6 +496,12 @@ const LandParcelForm = () => {
             return false;
         }
 
+        // Allow only letters, spaces, and commas
+        if (/[^a-zA-Z\s,]/.test(formData.farmerName)) {
+            setErrors(prev => ({ ...prev, farmerName: "Only letters and commas are allowed in the Farmer Name." }));
+            return false;
+        }
+
         if (formData.interventionAreaType === 'Existing') {
             if (!formData.plotSize || !formData.plantationYear || !formData.species || !formData.density) {
                 alert("⚠️ Please fill all Plantation Details for 'Existing' type.")
