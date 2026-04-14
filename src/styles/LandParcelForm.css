@@ -445,6 +445,7 @@
     gap: 8px;
     color: var(--text-secondary);
     font-size: 0.65rem;
+}
 .beast-error-msg {
     color: #ff6b6b;
     font-size: 0.75rem;
