@@ -9,10 +9,43 @@ import {
 // Check if online
 export const isOnline = () => navigator.onLine
 
+// Helper to convert File to Base64
+const fileToBase64 = (file) => new Promise((resolve, reject) => {
+    if (!file) return resolve(null)
+    const reader = new FileReader()
+    reader.readAsDataURL(file)
+    reader.onload = () => resolve({ name: file.name, type: file.type, data: reader.result })
+    reader.onerror = error => reject(error)
+})
+
+// Helper to convert Base64 object back to Blob
+const base64ToFile = (base64Obj) => {
+    if (!base64Obj || !base64Obj.data) return null
+    const arr = base64Obj.data.split(',')
+    const bstr = atob(arr[1])
+    let n = bstr.length
+    const u8arr = new Uint8Array(n)
+    while (n--) {
+        u8arr[n] = bstr.charCodeAt(n)
+    }
+    return new File([u8arr], base64Obj.name || 'file.jpg', { type: base64Obj.type || 'image/jpeg' })
+}
+
 // Queue a submission for later sync
 export const addToQueue = async (formData) => {
     try {
-        const id = await queueSubmission(formData)
+        // Convert any files to base64 for safe IndexedDB storage
+        const processedData = { ...formData, files: {} }
+        
+        if (formData.files) {
+            for (const key of Object.keys(formData.files)) {
+                if (formData.files[key]) {
+                    processedData.files[key] = await fileToBase64(formData.files[key])
+                }
+            }
+        }
+
+        const id = await queueSubmission(processedData)
         console.log('Submission queued for sync:', id)
         return { success: true, queued: true, id }
     } catch (error) {
@@ -65,26 +98,36 @@ export const syncPendingSubmissions = async () => {
 
                 // Add files with filenames (crucial for backend GCS upload)
                 if (submission.files) {
+                    // Reconstruct from Base64
+                    const reconstructedFiles = {}
+                    for (const key of Object.keys(submission.files)) {
+                        if (submission.files[key]) {
+                            reconstructedFiles[key] = submission.files[key].data 
+                                ? base64ToFile(submission.files[key]) 
+                                : submission.files[key]
+                        }
+                    }
+
                     // Module 1 Files
-                    if (submission.files.attendanceSheet) {
-                        formData.append('attendanceSheet', submission.files.attendanceSheet, 'attendance.jpg')
+                    if (reconstructedFiles.attendanceSheet) {
+                        formData.append('attendanceSheet', reconstructedFiles.attendanceSheet, 'attendance.jpg')
                     }
-                    if (submission.files.fcfBanner) {
-                        formData.append('fcfBanner', submission.files.fcfBanner, 'banner.jpg')
+                    if (reconstructedFiles.fcfBanner) {
+                        formData.append('fcfBanner', reconstructedFiles.fcfBanner, 'banner.jpg')
                     }
-                    if (submission.files.groupPhoto) {
-                        formData.append('groupPhoto', submission.files.groupPhoto, 'meeting_photo.jpg')
+                    if (reconstructedFiles.groupPhoto) {
+                        formData.append('groupPhoto', reconstructedFiles.groupPhoto, 'meeting_photo.jpg')
                     }
 
                     // Module 3 Files
-                    if (submission.files.photo) {
-                        formData.append('photo', submission.files.photo, 'farmer_photo.jpg')
+                    if (reconstructedFiles.photo) {
+                        formData.append('photo', reconstructedFiles.photo, 'farmer_photo.jpg')
                     }
-                    if (submission.files.aadharCard) {
-                        formData.append('aadharCard', submission.files.aadharCard, 'aadhar.jpg')
+                    if (reconstructedFiles.aadharCard) {
+                        formData.append('aadharCard', reconstructedFiles.aadharCard, 'aadhar.jpg')
                     }
-                    if (submission.files.agreement) {
-                        formData.append('agreement', submission.files.agreement, 'agreement.jpg')
+                    if (reconstructedFiles.agreement) {
+                        formData.append('agreement', reconstructedFiles.agreement, 'agreement.jpg')
                     }
                 }
 

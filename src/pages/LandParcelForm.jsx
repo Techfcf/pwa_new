@@ -4,6 +4,8 @@ import api from '../services/api'
 import { useAuth } from '../context/AuthContext'
 import * as locationCache from '../utils/locationCache'
 import { isOnline, addToQueue } from '../utils/offlineQueue'
+import { compressImage } from '../utils/imageCompressor'
+import { getHighAccuracyGPS } from '../utils/gpsHelper'
 import { MapContainer, TileLayer, Polygon, Marker, Popup, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -389,21 +391,11 @@ const LandParcelForm = () => {
 
     const [capturingGps, setCapturingGps] = useState(null) // Tracks which parcel is capturing
 
-    const captureGPS = (id) => {
-        if (!navigator.geolocation) {
-            alert("Geolocation not supported")
-            return
-        }
-
+    const captureGPS = async (id) => {
         setCapturingGps(id)
 
-        const options = {
-            enableHighAccuracy: true,
-            timeout: 10000,
-            maximumAge: 0
-        }
-
-        navigator.geolocation.getCurrentPosition((pos) => {
+        try {
+            const pos = await getHighAccuracyGPS(5, 10000) // 5m target, 10초 timeout
             const lat = pos.coords.latitude.toFixed(6)
             const lng = pos.coords.longitude.toFixed(6)
             const accuracy = pos.coords.accuracy.toFixed(1)
@@ -413,7 +405,6 @@ const LandParcelForm = () => {
                     const newLatitudes = [...p.coordinates.latitude, lat];
                     const newLongitudes = [...p.coordinates.longitude, lng];
 
-                    // Auto-calculate area if we have at least 3 points
                     const calculatedArea = newLatitudes.length >= 3
                         ? calculatePolygonArea(newLatitudes, newLongitudes)
                         : p.areaInHectares;
@@ -432,10 +423,10 @@ const LandParcelForm = () => {
             setLandParcels(updatedParcels)
             setCapturingGps(null)
             alert(`✓ Point Captured! (Accuracy: ${accuracy}m)`)
-        }, (err) => {
+        } catch (err) {
             setCapturingGps(null)
             alert("Error capturing GPS: " + err.message)
-        }, options)
+        }
     }
 
     const validateStep1 = () => {
@@ -525,12 +516,14 @@ const LandParcelForm = () => {
         return true
     }
 
-    const handleFileChange = (e) => {
+    const handleFileChange = async (e) => {
         const { name, files: selectedFiles } = e.target
         const file = selectedFiles[0]
         if (file) {
-            setFiles(prev => ({ ...prev, [name]: file }))
-            setPreviews(prev => ({ ...prev, [name]: URL.createObjectURL(file) }))
+            // Compress the image before saving to state
+            const compressedFile = await compressImage(file)
+            setFiles(prev => ({ ...prev, [name]: compressedFile }))
+            setPreviews(prev => ({ ...prev, [name]: URL.createObjectURL(compressedFile) }))
         }
     }
 

@@ -4,6 +4,8 @@ import api from '../services/api'
 import { useAuth } from '../context/AuthContext'
 import * as locationCache from '../utils/locationCache'
 import { isOnline, addToQueue } from '../utils/offlineQueue'
+import { compressImage } from '../utils/imageCompressor'
+import { getHighAccuracyGPS } from '../utils/gpsHelper'
 
 const MonitoringSurveyForm = () => {
     const { projectCode } = useParams()
@@ -359,26 +361,26 @@ const MonitoringSurveyForm = () => {
         setFormData(prev => ({ ...prev, [name]: value }))
     }
 
-    const handleCaptureLocation = () => {
-        if (!navigator.geolocation) {
-            alert("Geolocation not supported")
-            return
-        }
-        navigator.geolocation.getCurrentPosition((pos) => {
+    const handleCaptureLocation = async () => {
+        try {
+            const pos = await getHighAccuracyGPS(5, 10000)
             setFormData(prev => ({
                 ...prev,
                 latitude_geocoordinates_of_land_parcel: pos.coords.latitude.toFixed(6),
                 longitude_geocoordinates_of_land_parcel: pos.coords.longitude.toFixed(6)
             }))
             alert("✓ Location Captured!")
-        })
+        } catch (error) {
+            alert("Location Error: " + error.message)
+        }
     }
 
-    const handleFileChange = (e) => {
+    const handleFileChange = async (e) => {
         const file = e.target.files[0]
         if (file) {
-            setFencingPhoto(file)
-            setPhotoPreview(URL.createObjectURL(file))
+            const compressedFile = await compressImage(file)
+            setFencingPhoto(compressedFile)
+            setPhotoPreview(URL.createObjectURL(compressedFile))
         }
     }
 

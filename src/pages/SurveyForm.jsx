@@ -5,6 +5,8 @@ import { saveDraft, getDrafts, deleteDraft, getCachedData, cacheData } from '../
 import { addToQueue, isOnline, syncPendingSubmissions } from '../utils/offlineQueue'
 import * as locationCache from '../utils/locationCache'
 import { useAuth } from '../context/AuthContext'
+import { compressImage } from '../utils/imageCompressor'
+import { getHighAccuracyGPS } from '../utils/gpsHelper'
 
 const SurveyForm = () => {
     const { projectCode, id } = useParams()
@@ -375,39 +377,32 @@ const SurveyForm = () => {
         }
     }
 
-    const handleGetLocation = () => {
-        if (!navigator.geolocation) {
-            alert("Geolocation is not supported by your browser")
-            return
-        }
-
+    const handleGetLocation = async () => {
         setLocationStatus('Fetching')
-        navigator.geolocation.getCurrentPosition(
-            (position) => {
-                const lat = position.coords.latitude.toFixed(8)
-                const lng = position.coords.longitude.toFixed(8)
-                setFormData(prev => ({
-                    ...prev,
-                    latitude: lat,
-                    longitude: lng
-                }))
-                setLocationStatus('Captured')
-            },
-            (error) => {
-                console.error("Error getting location:", error)
-                setLocationStatus('Error')
-                alert(`Error: ${error.message}. Please enable location permissions.`)
-            },
-            { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
-        )
+        try {
+            const pos = await getHighAccuracyGPS(5, 15000)
+            const lat = pos.coords.latitude.toFixed(8)
+            const lng = pos.coords.longitude.toFixed(8)
+            setFormData(prev => ({
+                ...prev,
+                latitude: lat,
+                longitude: lng
+            }))
+            setLocationStatus('Captured')
+        } catch (error) {
+            console.error("Error getting location:", error)
+            setLocationStatus('Error')
+            alert(`Error: ${error.message}. Please enable location permissions.`)
+        }
     }
 
-    const handleFileChange = (e) => {
+    const handleFileChange = async (e) => {
         const { name, files: selectedFiles } = e.target
         const file = selectedFiles[0]
-        setFiles(prev => ({ ...prev, [name]: file }))
         if (file) {
-            setPreviews(prev => ({ ...prev, [name]: URL.createObjectURL(file) }))
+            const compressedFile = await compressImage(file)
+            setFiles(prev => ({ ...prev, [name]: compressedFile }))
+            setPreviews(prev => ({ ...prev, [name]: URL.createObjectURL(compressedFile) }))
         }
     }
 

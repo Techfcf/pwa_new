@@ -41,6 +41,13 @@ const BackgroundFetcher = () => {
             }
             checkAndFetch()
 
+            // Trigger immediate sync on boot if online
+            if (navigator.onLine) {
+                syncPendingSubmissions().then(result => {
+                    if (result && result.synced > 0) console.log(`✅ Boot sync: ${result.synced} forms sent.`)
+                }).catch(e => {})
+            }
+
             // 2. Periodic Auto-Sync (Every 30 seconds)
             const syncInterval = setInterval(async () => {
                 if (navigator.onLine) {
