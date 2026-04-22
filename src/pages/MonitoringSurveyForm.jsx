@@ -378,9 +378,25 @@ const MonitoringSurveyForm = () => {
     const handleFileChange = async (e) => {
         const file = e.target.files[0]
         if (file) {
-            const compressedFile = await compressImage(file)
-            setFencingPhoto(compressedFile)
-            setPhotoPreview(URL.createObjectURL(compressedFile))
+            const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf']
+            if (!allowedTypes.includes(file.type)) {
+                alert('Only JPEG, JPG, PNG, and PDF files are allowed')
+                e.target.value = ''
+                return
+            }
+
+            let finalFile = file
+            if (file.type.startsWith('image/')) {
+                finalFile = await compressImage(file)
+            }
+
+            setFencingPhoto(finalFile)
+            
+            if (file.type === 'application/pdf') {
+                setPhotoPreview('https://cdn-icons-png.flaticon.com/512/337/337946.png')
+            } else {
+                setPhotoPreview(URL.createObjectURL(finalFile))
+            }
         }
     }
 
@@ -751,9 +767,21 @@ const MonitoringSurveyForm = () => {
                         {formData.is_the_plantation_protected_by_fencing === 'Yes' && (
                             <div className="form-group animate-slide-up">
                                 <label>Upload photograph of the fencings</label>
-                                <input type="file" accept="image/*" onChange={handleFileChange} style={{ display: 'none' }} id="fencing-upload" />
+                                <p style={{ color: 'var(--text-secondary)', fontSize: '0.7rem', marginBottom: '10px', fontStyle: 'italic' }}>
+                                    Accepted Formats: <span style={{ color: '#ffab40' }}>JPEG, JPG, PNG, PDF</span> only
+                                </p>
+                                <input type="file" accept="image/jpeg,image/png,application/pdf" onChange={handleFileChange} style={{ display: 'none' }} id="fencing-upload" />
                                 <label htmlFor="fencing-upload" className="glass" style={{ display: 'block', padding: '20px', textAlign: 'center', cursor: 'pointer', border: '1px dashed #ffab40' }}>
-                                    {photoPreview ? <img src={photoPreview} style={{ width: '100px', borderRadius: '5px' }} alt="Preview" /> : '📸 CLICK TO UPLOAD PHOTO'}
+                                    {photoPreview ? (
+                                        photoPreview.includes('flaticon.com') ? (
+                                            <div style={{ textAlign: 'center' }}>
+                                                <span style={{ fontSize: '2.5rem' }}>📄</span>
+                                                <p style={{ color: '#ffab40', marginTop: '5px' }}>PDF Selected</p>
+                                            </div>
+                                        ) : (
+                                            <img src={photoPreview} style={{ width: '100px', borderRadius: '5px' }} alt="Preview" />
+                                        )
+                                    ) : '📸 CLICK TO UPLOAD PHOTO'}
                                 </label>
                             </div>
                         )}

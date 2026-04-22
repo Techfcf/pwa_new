@@ -10,6 +10,7 @@ import { MapContainer, TileLayer, Polygon, Marker, Popup, useMap } from 'react-l
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import '../styles/LandParcelForm.css'
+import { convertGCSUrl } from '../utils/urlHelper'
 
 // Fix for Leaflet default icon issue in React
 delete L.Icon.Default.prototype._getIconUrl;
@@ -132,6 +133,11 @@ const LandParcelForm = () => {
     })
 
     const [errors, setErrors] = useState({})
+    
+    // Security states
+    const [previewUrl, setPreviewUrl] = useState(null)
+    const [isPreviewOpen, setIsPreviewOpen] = useState(false)
+    const [previewTitle, setPreviewTitle] = useState('')
 
     // --- EDIT MODE LOGIC ---
     const location = useLocation()
@@ -584,10 +590,25 @@ const LandParcelForm = () => {
         const { name, files: selectedFiles } = e.target
         const file = selectedFiles[0]
         if (file) {
-            // Compress the image before saving to state
-            const compressedFile = await compressImage(file)
-            setFiles(prev => ({ ...prev, [name]: compressedFile }))
-            setPreviews(prev => ({ ...prev, [name]: URL.createObjectURL(compressedFile) }))
+            const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf']
+            if (!allowedTypes.includes(file.type)) {
+                alert('Only JPEG, JPG, PNG, and PDF files are allowed')
+                e.target.value = ''
+                return
+            }
+
+            let finalFile = file
+            if (file.type.startsWith('image/')) {
+                finalFile = await compressImage(file)
+            }
+
+            setFiles(prev => ({ ...prev, [name]: finalFile }))
+            
+            if (file.type === 'application/pdf') {
+                setPreviews(prev => ({ ...prev, [name]: 'https://cdn-icons-png.flaticon.com/512/337/337946.png' }))
+            } else {
+                setPreviews(prev => ({ ...prev, [name]: URL.createObjectURL(finalFile) }))
+            }
         }
     }
 
@@ -1019,14 +1040,30 @@ const LandParcelForm = () => {
                 {step === 3 && (
                     <div className="fade-in">
                         <h4 className="header-title-m3">3. Upload Documents</h4>
+                        <p style={{ color: 'var(--text-secondary)', fontSize: '0.75rem', marginBottom: '20px', fontStyle: 'italic', marginLeft: '4px' }}>
+                            Accepted Formats: <span style={{ color: '#64ffda' }}>JPEG, JPG, PNG, PDF</span> only
+                        </p>
 
                         <div className="form-group">
                             <label>Farmer Photo</label>
-                            <input type="file" name="photo" accept="image/*" onChange={handleFileChange} className="beast-input" />
+                            <input type="file" name="photo" accept="image/*,.pdf" onChange={handleFileChange} className="beast-input" />
                             {previews.photo && (
-                                <div className="file-preview-container" onClick={() => window.open(previews.photo, '_blank')}>
-                                    <img src={previews.photo} alt="Preview" className="file-preview-img" />
-                                    <div className="preview-overlay">👁️ View Full</div>
+                                <div className="file-preview-container" onClick={() => {
+                                    setPreviewUrl(convertGCSUrl(previews.photo));
+                                    setPreviewTitle('Farmer Photo');
+                                    setIsPreviewOpen(true);
+                                }}>
+                                    <div className="secure-image-container">
+                                        {files.photo?.type?.includes('pdf') || previews.photo?.includes('flaticon.com') ? (
+                                            <div className="pdf-preview-box">
+                                                <span style={{ fontSize: '2rem' }}>📄</span>
+                                                <span>View Photo PDF</span>
+                                            </div>
+                                        ) : (
+                                            <img src={convertGCSUrl(previews.photo)} alt="Preview" className="file-preview-img" onDragStart={(e) => e.preventDefault()} />
+                                        )}
+                                    </div>
+                                    <div className="preview-overlay">👁️ View Securely</div>
                                 </div>
                             )}
                         </div>
@@ -1035,16 +1072,22 @@ const LandParcelForm = () => {
                             <label>Aadhar Card</label>
                             <input type="file" name="aadharCard" accept="image/*,.pdf" onChange={handleFileChange} className="beast-input" />
                             {previews.aadharCard && (
-                                <div className="file-preview-container" onClick={() => window.open(previews.aadharCard, '_blank')}>
+                                <div className="file-preview-container" onClick={() => {
+                                    setPreviewUrl(convertGCSUrl(previews.aadharCard));
+                                    setPreviewTitle('Aadhar Card');
+                                    setIsPreviewOpen(true);
+                                }}>
                                     {files.aadharCard?.type?.includes('pdf') ? (
                                         <div className="pdf-preview-box">
                                             <span style={{ fontSize: '2rem' }}>📄</span>
                                             <span>View Aadhar PDF</span>
                                         </div>
                                     ) : (
-                                        <img src={previews.aadharCard} alt="Aadhar Preview" className="file-preview-img" />
+                                        <div className="secure-image-container">
+                                            <img src={convertGCSUrl(previews.aadharCard)} alt="Aadhar Preview" className="file-preview-img" onDragStart={(e) => e.preventDefault()} />
+                                        </div>
                                     )}
-                                    <div className="preview-overlay">👁️ View Full</div>
+                                    <div className="preview-overlay">👁️ View Securely</div>
                                 </div>
                             )}
                         </div>
@@ -1053,16 +1096,22 @@ const LandParcelForm = () => {
                             <label>Signed Agreement</label>
                             <input type="file" name="agreement" accept="image/*,.pdf" onChange={handleFileChange} className="beast-input" />
                             {previews.agreement && (
-                                <div className="file-preview-container" onClick={() => window.open(previews.agreement, '_blank')}>
+                                <div className="file-preview-container" onClick={() => {
+                                    setPreviewUrl(convertGCSUrl(previews.agreement));
+                                    setPreviewTitle('Signed Agreement');
+                                    setIsPreviewOpen(true);
+                                }}>
                                     {files.agreement?.type?.includes('pdf') ? (
                                         <div className="pdf-preview-box">
                                             <span style={{ fontSize: '2rem' }}>📄</span>
                                             <span>View Agreement PDF</span>
                                         </div>
                                     ) : (
-                                        <img src={previews.agreement} alt="Agreement Preview" className="file-preview-img" />
+                                        <div className="secure-image-container">
+                                            <img src={convertGCSUrl(previews.agreement)} alt="Agreement Preview" className="file-preview-img" onDragStart={(e) => e.preventDefault()} />
+                                        </div>
                                     )}
-                                    <div className="preview-overlay">👁️ View Full</div>
+                                    <div className="preview-overlay">👁️ View Securely</div>
                                 </div>
                             )}
                         </div>
@@ -1179,16 +1228,18 @@ const LandParcelForm = () => {
                             <div className="document-grid">
                                 <div className="doc-preview">
                                     {previews.photo ? (
-                                        <img src={previews.photo} alt="Farmer" className="doc-img" />
+                                        <div className="secure-image-container">
+                                            <img src={convertGCSUrl(previews.photo)} alt="Farmer" className="doc-img" onDragStart={(e) => e.preventDefault()} />
+                                        </div>
                                     ) : <span className="doc-label">No Photo</span>}
                                 </div>
                                 <div className="doc-preview">
                                     <span className="doc-icon">🆔</span>
-                                    <span className="doc-label">{files.aadharCard ? 'Aadhar Attached' : 'No Aadhar'}</span>
+                                    <span className="doc-label">{files.aadharCard || previews.aadharCard ? 'Aadhar Attached' : 'No Aadhar'}</span>
                                 </div>
                                 <div className="doc-preview">
                                     <span className="doc-icon">📝</span>
-                                    <span className="doc-label">{files.agreement ? 'Agreement Attached' : 'No Agreement'}</span>
+                                    <span className="doc-label">{files.agreement || previews.agreement ? 'Agreement Attached' : 'No Agreement'}</span>
                                 </div>
                             </div>
                         </div>
@@ -1203,6 +1254,45 @@ const LandParcelForm = () => {
                 )}
 
             </form>
+
+            {/* SECURE FULL-SCREEN MODAL */}
+            {isPreviewOpen && (
+                <div style={{
+                    position: 'fixed',
+                    top: 0,
+                    left: 0,
+                    width: '100vw',
+                    height: '100vh',
+                    backgroundColor: 'rgba(0,0,0,0.95)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    zIndex: 10000,
+                    padding: '20px'
+                }}>
+                    <header style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
+                        <h4 style={{ color: 'white', margin: 0 }}>{previewTitle}</h4>
+                        <button 
+                            onClick={() => setIsPreviewOpen(false)}
+                            style={{ background: 'var(--primary)', border: 'none', color: 'black', padding: '8px 16px', borderRadius: '8px', fontWeight: 'bold' }}
+                        >CLOSE</button>
+                    </header>
+                    
+                    <div className="secure-image-container" onContextMenu={(e) => e.preventDefault()}>
+                        <img 
+                            src={previewUrl} 
+                            alt="Full Document" 
+                            style={{ maxWidth: '100%', maxHeight: '80vh', borderRadius: '12px' }}
+                            onDragStart={(e) => e.preventDefault()}
+                        />
+                    </div>
+                    
+                    <p style={{ marginTop: '20px', color: 'var(--text-secondary)', fontSize: '0.8rem', fontStyle: 'italic', textAlign: 'center' }}>
+                        🛡️ Document protection active. Sharing/Downloading is restricted.
+                    </p>
+                </div>
+            )}
         </div>
     )
 }

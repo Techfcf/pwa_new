@@ -35,7 +35,10 @@ apiMonitoringInstance.interceptors.request.use(authInterceptor, (error) => Promi
 // MODULE 3 API Configuration
 // MODULE 3 API Configuration
 // Production Backend URL (Cloud Run)
-const MODULE3_BASE_URL = 'https://module3-survey-backend-13977221722.asia-south1.run.app/api'
+// Local Backend URL (for development)
+const MODULE3_BASE_URL = 'http://localhost:3000/api'
+// Production Backend URL (Cloud Run)
+// const MODULE3_BASE_URL = 'https://module3-survey-backend-13977221722.asia-south1.run.app/api'
 
 const apiModule3Instance = axios.create({
     baseURL: MODULE3_BASE_URL,

@@ -400,9 +400,26 @@ const SurveyForm = () => {
         const { name, files: selectedFiles } = e.target
         const file = selectedFiles[0]
         if (file) {
-            const compressedFile = await compressImage(file)
-            setFiles(prev => ({ ...prev, [name]: compressedFile }))
-            setPreviews(prev => ({ ...prev, [name]: URL.createObjectURL(compressedFile) }))
+            const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf']
+            if (!allowedTypes.includes(file.type)) {
+                alert('Only JPEG, JPG, PNG, and PDF files are allowed')
+                e.target.value = ''
+                return
+            }
+
+            let finalFile = file
+            if (file.type.startsWith('image/')) {
+                finalFile = await compressImage(file)
+            }
+
+            setFiles(prev => ({ ...prev, [name]: finalFile }))
+
+            // For PDFs, we can't show a preview of the content easily, so we show an icon
+            if (file.type === 'application/pdf') {
+                setPreviews(prev => ({ ...prev, [name]: 'https://cdn-icons-png.flaticon.com/512/337/337946.png' }))
+            } else {
+                setPreviews(prev => ({ ...prev, [name]: URL.createObjectURL(finalFile) }))
+            }
         }
     }
 
@@ -510,8 +527,15 @@ const SurveyForm = () => {
         <div style={{ marginBottom: '15px' }}>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', marginBottom: '8px' }}>{label}</p>
             {src ? (
-                <div style={{ width: '100%', height: '150px', borderRadius: '12px', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.1)' }}>
-                    <img src={src} alt={label} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                <div style={{ width: '100%', height: '150px', borderRadius: '12px', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.02)' }}>
+                    {src.includes('pdf') || src.includes('flaticon.com') ? (
+                        <div style={{ textAlign: 'center' }}>
+                            <span style={{ fontSize: '2rem' }}>📄</span>
+                            <p style={{ fontSize: '0.7rem', color: 'var(--primary)', marginTop: '5px' }}>PDF Document</p>
+                        </div>
+                    ) : (
+                        <img src={src} alt={label} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    )}
                 </div>
             ) : (
                 <div style={{ width: '100%', height: '150px', borderRadius: '12px', background: 'rgba(255,255,255,0.03)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px dashed rgba(255,255,255,0.1)' }}>
@@ -813,6 +837,17 @@ const SurveyForm = () => {
                             )}
                         </div>
 
+                        <div style={{ display: 'flex', gap: '10px', marginTop: '20px' }}>
+                            <button className="glass" style={{ flex: 1, padding: '12px', color: 'white', cursor: 'pointer' }} onClick={() => setStep(1)}>Back</button>
+                            <button className="beast-btn" style={{ flex: 2 }} onClick={handleNext}>Next Step</button>
+                        </div>
+                    </div>
+                )}
+
+                {step === 3 && (
+                    <div className="fade-in">
+                        <h3 style={{ marginBottom: '20px', fontSize: '1.1rem', color: 'var(--primary)' }}>PARTICIPANTS & EVIDENCE</h3>
+
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', marginBottom: '20px' }}>
                             <div>
                                 <label style={{ color: errors.no_of_male ? '#ff6b6b' : 'inherit' }}>Male Count</label>
@@ -914,19 +949,11 @@ const SurveyForm = () => {
                             </div>
                         </div>
 
-                        <div style={{ display: 'flex', gap: '10px' }}>
-                            <button className="glass" style={{ flex: 1, padding: '12px', color: 'white', cursor: 'pointer' }} onClick={() => {
-                                setStep(1)
-                                setErrors({})
-                            }}>Back</button>
-                            <button className="beast-btn" style={{ flex: 2 }} onClick={handleNext}>Next Step</button>
-                        </div>
-                    </div>
-                )}
 
-                {step === 3 && (
-                    <div className="fade-in">
-                        <h3 style={{ marginBottom: '20px', fontSize: '1.1rem', color: 'var(--primary)' }}>ELITE EVIDENCE (PHOTOS)</h3>
+                        <h3 style={{ marginBottom: '20px', marginTop: '30px', fontSize: '1.1rem', color: 'var(--primary)' }}>Documents Uploads (PHOTOS)</h3>
+                        <p style={{ color: 'var(--text-secondary)', fontSize: '0.75rem', marginBottom: '20px', fontStyle: 'italic' }}>
+                            Accepted Formats: <span style={{ color: 'var(--primary)' }}>JPEG, JPG, PNG, PDF</span> only
+                        </p>
 
                         <div style={{ marginBottom: '20px' }}>
                             <label style={{ color: errors.attendanceSheet ? '#ff6b6b' : 'inherit' }}>
@@ -936,7 +963,7 @@ const SurveyForm = () => {
                                 type="file"
                                 className={`beast-input ${errors.attendanceSheet ? 'input-error' : ''}`}
                                 name="attendanceSheet"
-                                accept="image/*"
+                                accept="image/jpeg,image/png,application/pdf"
                                 onChange={(e) => {
                                     handleFileChange(e)
                                     setErrors(prev => ({ ...prev, attendanceSheet: '' }))
@@ -944,6 +971,18 @@ const SurveyForm = () => {
                                 required={!isEdit}
                                 style={errors.attendanceSheet ? { borderColor: '#ff6b6b' } : {}}
                             />
+                            {previews.attendanceSheet && (
+                                <div className="file-preview-container" style={{ width: '120px', height: '120px', marginTop: '12px', border: '1px solid var(--primary)', borderRadius: '10px', overflow: 'hidden', position: 'relative' }}>
+                                    {previews.attendanceSheet.includes('flaticon.com') ? (
+                                        <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.05)' }}>
+                                            <span style={{ fontSize: '2rem' }}>📄</span>
+                                            <span style={{ fontSize: '0.6rem', color: 'var(--primary)' }}>PDF Selected</span>
+                                        </div>
+                                    ) : (
+                                        <img src={previews.attendanceSheet} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                    )}
+                                </div>
+                            )}
                         </div>
 
                         <div style={{ marginBottom: '20px' }}>
@@ -954,7 +993,7 @@ const SurveyForm = () => {
                                 type="file"
                                 className={`beast-input ${errors.fcfBanner ? 'input-error' : ''}`}
                                 name="fcfBanner"
-                                accept="image/*"
+                                accept="image/jpeg,image/png,application/pdf"
                                 onChange={(e) => {
                                     handleFileChange(e)
                                     setErrors(prev => ({ ...prev, fcfBanner: '' }))
@@ -962,6 +1001,18 @@ const SurveyForm = () => {
                                 required={!isEdit}
                                 style={errors.fcfBanner ? { borderColor: '#ff6b6b' } : {}}
                             />
+                            {previews.fcfBanner && (
+                                <div className="file-preview-container" style={{ width: '120px', height: '120px', marginTop: '12px', border: '1px solid var(--primary)', borderRadius: '10px', overflow: 'hidden', position: 'relative' }}>
+                                    {previews.fcfBanner.includes('flaticon.com') ? (
+                                        <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.05)' }}>
+                                            <span style={{ fontSize: '2rem' }}>📄</span>
+                                            <span style={{ fontSize: '0.6rem', color: 'var(--primary)' }}>PDF Selected</span>
+                                        </div>
+                                    ) : (
+                                        <img src={previews.fcfBanner} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                    )}
+                                </div>
+                            )}
                         </div>
 
                         <div style={{ marginBottom: '30px' }}>
@@ -972,7 +1023,7 @@ const SurveyForm = () => {
                                 type="file"
                                 className={`beast-input ${errors.groupPhoto ? 'input-error' : ''}`}
                                 name="groupPhoto"
-                                accept="image/*"
+                                accept="image/jpeg,image/png,application/pdf"
                                 onChange={(e) => {
                                     handleFileChange(e)
                                     setErrors(prev => ({ ...prev, groupPhoto: '' }))
@@ -980,6 +1031,18 @@ const SurveyForm = () => {
                                 required={!isEdit}
                                 style={errors.groupPhoto ? { borderColor: '#ff6b6b' } : {}}
                             />
+                            {previews.groupPhoto && (
+                                <div className="file-preview-container" style={{ width: '120px', height: '120px', marginTop: '12px', border: '1px solid var(--primary)', borderRadius: '10px', overflow: 'hidden', position: 'relative' }}>
+                                    {previews.groupPhoto.includes('flaticon.com') ? (
+                                        <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.05)' }}>
+                                            <span style={{ fontSize: '2rem' }}>📄</span>
+                                            <span style={{ fontSize: '0.6rem', color: 'var(--primary)' }}>PDF Selected</span>
+                                        </div>
+                                    ) : (
+                                        <img src={previews.groupPhoto} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                    )}
+                                </div>
+                            )}
                         </div>
 
                         <div style={{ display: 'flex', gap: '10px' }}>

@@ -6,7 +6,7 @@
  * @param {number} quality - JPEG compression quality 0.0 - 1.0 (default 0.7)
  * @returns {Promise<File|Blob>} - The compressed file
  */
-export const compressImage = (file, maxWidthOrHeight = 1080, quality = 0.7) => {
+export const compressImage = (file, maxWidthOrHeight = 1200, quality = 0.6) => {
     return new Promise((resolve, reject) => {
         // If not an image (e.g. PDF), skip compression
         if (!file.type.match(/image.*/)) {
