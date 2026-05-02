@@ -527,10 +527,13 @@ const LandParcelForm = () => {
         if (!parcel.areaInHectares) { alert("⚠️ Area in Hectares is required."); return false; }
         if (!parcel.khataNum) { alert("⚠️ Khata Number is required."); return false; }
         if (!parcel.plotNum) { alert("⚠️ Plot Number is required."); return false; }
+        // Coordinate validation removed as requested
+        /*
         if (parcel.coordinates.latitude.length === 0 || (!parcel.coordinates.latitude[0] && !parcel.coordinates.longitude[0])) {
             alert(`⚠️ Please manually enter at least 1 coordinate or capture GPS points for "${parcel.parcelName}".`)
             return false
         }
+        */
         if (!formData.contact) { alert("⚠️ Mobile Number is required."); return false; }
         if (!/^[6-9]\d{9}$/.test(formData.contact)) {
             alert("⚠️ Mobile number must be exactly 10 digits and start with 6, 7, 8, or 9.")
