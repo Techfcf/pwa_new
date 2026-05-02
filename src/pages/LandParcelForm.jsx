@@ -753,7 +753,7 @@ const LandParcelForm = () => {
                         )}
 
                         <div className="form-group">
-                            <label>Farmer Name</label>
+                            <label>Landparcels Name</label>
                             <input 
                                 className={`beast-input ${errors.farmerName ? 'input-error' : ''}`}
                                 name="farmerName" 
