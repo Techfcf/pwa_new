@@ -504,9 +504,9 @@ const LandParcelForm = () => {
             return false;
         }
 
-        // Allow letters, numbers, spaces, and commas
-        if (/[^a-zA-Z0-9\s,]/.test(formData.farmerName)) {
-            setErrors(prev => ({ ...prev, farmerName: "Only letters, numbers, and commas are allowed in the Farmer Name." }));
+        // Allow letters, numbers, spaces, commas, underscores, and hyphens
+        if (/[^a-zA-Z0-9\s,_\-]/.test(formData.farmerName)) {
+            setErrors(prev => ({ ...prev, farmerName: "Only letters, numbers, spaces, commas, underscores, and hyphens are allowed." }));
             return false;
         }
 
@@ -913,7 +913,7 @@ const LandParcelForm = () => {
                                         </div>
 
                                         <div className="form-group">
-                                            <label>Farmer Name</label>
+                                            <label>Land Parcel Name</label>
                                             <input className="beast-input" placeholder="e.g. Suryakant Patel" value={parcel.parcelName} onChange={(e) => handleParcelChange(parcel.id, 'parcelName', e.target.value)} />
                                         </div>
                                         <div className="form-group">
