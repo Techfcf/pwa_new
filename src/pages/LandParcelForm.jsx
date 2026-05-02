@@ -1200,7 +1200,7 @@ const LandParcelForm = () => {
                         </div>
 
                         <div className="action-buttons">
-                            <button type="button" className="glass btn-back" onClick={() => setStep(3)}>Back</button>
+                            <button type="button" className="glass btn-back" onClick={() => setStep(2)}>Back</button>
                             <button type="submit" className="beast-btn btn-submit" disabled={loading}>
                                 {loading ? 'SUBMITTING...' : '✅ CONFIRM & SUBMIT'}
                             </button>
