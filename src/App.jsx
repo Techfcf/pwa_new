@@ -80,15 +80,6 @@ const ProtectedRoute = ({ children }) => {
 }
 
 function App() {
-    React.useEffect(() => {
-        // Disable right-click globally for document security
-        const handleContextMenu = (e) => {
-            e.preventDefault()
-        }
-        window.addEventListener('contextmenu', handleContextMenu)
-        return () => window.removeEventListener('contextmenu', handleContextMenu)
-    }, [])
-
     return (
         <AuthProvider>
             <Router>

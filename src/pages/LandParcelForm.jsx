@@ -131,7 +131,7 @@ const LandParcelForm = () => {
     })
 
     const [errors, setErrors] = useState({})
-    
+
     // Security states
     const [previewUrl, setPreviewUrl] = useState(null)
     const [isPreviewOpen, setIsPreviewOpen] = useState(false)
@@ -377,7 +377,7 @@ const LandParcelForm = () => {
         if (errors[name]) {
             setErrors(prev => ({ ...prev, [name]: '' }))
         }
-        
+
         // Mobile number validation: only allow digits and max 10 characters
         if (name === 'contact') {
             const numericValue = value.replace(/\D/g, '')
@@ -482,7 +482,7 @@ const LandParcelForm = () => {
     }
 
     const validateStep1 = () => {
-        const required = ['farmerName', 'contact', 'gender', 'state', 'district', 'block', 'grampanchayat', 'village', 'interventionAreaType']
+        const required = ['farmerName', 'gender', 'state', 'district', 'block', 'grampanchayat', 'village', 'interventionAreaType']
         for (const field of required) {
             if (!formData[field]) {
                 alert(`⚠️ Please fill "${field.replace(/([A-Z])/g, ' $1')}" before moving to the next step.`)
@@ -493,7 +493,7 @@ const LandParcelForm = () => {
         // Farmer Name Authentication / Validation
         const bannedNames = ['integrator', 'integrater', 'test', 'demo', 'asdf', 'unknown', 'system', 'admin', 'operator'];
         const playerName = formData.farmerName.toLowerCase().trim();
-        
+
         if (playerName.length < 3) {
             setErrors(prev => ({ ...prev, farmerName: "Name is too short. Please enter an authentic full name." }));
             return false;
@@ -517,10 +517,6 @@ const LandParcelForm = () => {
             }
         }
 
-        if (!/^[6-9]\d{9}$/.test(formData.contact)) {
-            alert("⚠️ Mobile number must be exactly 10 digits and start with 6, 7, 8, or 9.")
-            return false
-        }
         setStep(2)
         return true
     }
@@ -533,6 +529,11 @@ const LandParcelForm = () => {
         if (!parcel.plotNum) { alert("⚠️ Plot Number is required."); return false; }
         if (parcel.coordinates.latitude.length === 0 || (!parcel.coordinates.latitude[0] && !parcel.coordinates.longitude[0])) {
             alert(`⚠️ Please manually enter at least 1 coordinate or capture GPS points for "${parcel.parcelName}".`)
+            return false
+        }
+        if (!formData.contact) { alert("⚠️ Mobile Number is required."); return false; }
+        if (!/^[6-9]\d{9}$/.test(formData.contact)) {
+            alert("⚠️ Mobile number must be exactly 10 digits and start with 6, 7, 8, or 9.")
             return false
         }
         if (!parcel.farmerPhoto && !parcel.farmerPhotoPreview) { alert("⚠️ Farmer Photo is required for parcel."); return false; }
@@ -594,7 +595,7 @@ const LandParcelForm = () => {
             if (file.type.startsWith('image/')) {
                 finalFile = await compressImage(file)
             }
-            
+
             let preview = ''
             if (file.type === 'application/pdf') {
                 preview = 'https://cdn-icons-png.flaticon.com/512/337/337946.png'
@@ -754,13 +755,13 @@ const LandParcelForm = () => {
 
                         <div className="form-group">
                             <label>Farmer Name</label>
-                            <input 
+                            <input
                                 className={`beast-input ${errors.farmerName ? 'input-error' : ''}`}
-                                name="farmerName" 
-                                value={formData.farmerName} 
-                                onChange={handleChange} 
-                                required 
-                                placeholder="eg.-Aman,Suryakant,Akash" 
+                                name="farmerName"
+                                value={formData.farmerName}
+                                onChange={handleChange}
+                                required
+                                placeholder="eg.-Aman,Suryakant,Akash"
                             />
                             {errors.farmerName && (
                                 <div className="beast-error-msg">
@@ -769,10 +770,7 @@ const LandParcelForm = () => {
                                 </div>
                             )}
                         </div>
-                        <div className="form-group">
-                            <label>Mobile Number</label>
-                            <input className="beast-input" name="contact" value={formData.contact} onChange={handleChange} required placeholder="10-digit Mobile" type="tel" maxLength="10" />
-                        </div>
+
                         <div className="form-group">
                             <label>Gender</label>
                             <select className="beast-input" name="gender" value={formData.gender} onChange={handleChange} required>
@@ -914,6 +912,10 @@ const LandParcelForm = () => {
                                             <label>Farmer Name</label>
                                             <input className="beast-input" placeholder="e.g. Suryakant Patel" value={parcel.parcelName} onChange={(e) => handleParcelChange(parcel.id, 'parcelName', e.target.value)} />
                                         </div>
+                                        <div className="form-group">
+                                            <label>Mobile Number</label>
+                                            <input className="beast-input" name="contact" value={formData.contact} onChange={handleChange} required placeholder="10-digit Mobile" type="tel" maxLength="10" />
+                                        </div>
 
                                         <div className="input-grid-3">
                                             <div className="form-group">
@@ -975,14 +977,14 @@ const LandParcelForm = () => {
                                             <p style={{ color: 'var(--text-secondary)', fontSize: '0.75rem', marginBottom: '15px', fontStyle: 'italic' }}>
                                                 Accepted Formats: JPEG, JPG, PNG, PDF only
                                             </p>
-                                            
+
                                             <div className="form-group">
                                                 <label>Farmer Photo</label>
                                                 <input type="file" accept="image/*,.pdf" onChange={(e) => handleParcelFileChange(parcel.id, 'farmerPhoto', e)} className="beast-input" />
                                                 {parcel.farmerPhotoPreview && (
                                                     <div className="file-preview-container" onClick={() => { setPreviewUrl(convertGCSUrl(parcel.farmerPhotoPreview)); setPreviewTitle('Farmer Photo'); setIsPreviewOpen(true); }} style={{ marginTop: '10px' }}>
                                                         <div className="secure-image-container">
-                                                            {parcel.farmerPhoto?.type?.includes('pdf') || (typeof parcel.farmerPhotoPreview === 'string' && parcel.farmerPhotoPreview.includes('flaticon.com')) ? ( <div className="pdf-preview-box"><span style={{ fontSize: '2rem' }}>📄</span><span>View Photo PDF</span></div> ) : ( <img src={convertGCSUrl(parcel.farmerPhotoPreview)} alt="Preview" className="file-preview-img" onDragStart={(e) => e.preventDefault()} /> )}
+                                                            {parcel.farmerPhoto?.type?.includes('pdf') || (typeof parcel.farmerPhotoPreview === 'string' && parcel.farmerPhotoPreview.includes('flaticon.com')) ? (<div className="pdf-preview-box"><span style={{ fontSize: '2rem' }}>📄</span><span>View Photo PDF</span></div>) : (<img src={convertGCSUrl(parcel.farmerPhotoPreview)} alt="Preview" className="file-preview-img" onDragStart={(e) => e.preventDefault()} />)}
                                                         </div>
                                                         <div className="preview-overlay">👁️ View Securely</div>
                                                     </div>
@@ -995,7 +997,7 @@ const LandParcelForm = () => {
                                                 {parcel.aadharCardPreview && (
                                                     <div className="file-preview-container" onClick={() => { setPreviewUrl(convertGCSUrl(parcel.aadharCardPreview)); setPreviewTitle('Aadhar Card'); setIsPreviewOpen(true); }} style={{ marginTop: '10px' }}>
                                                         <div className="secure-image-container">
-                                                            {parcel.aadharCard?.type?.includes('pdf') || (typeof parcel.aadharCardPreview === 'string' && parcel.aadharCardPreview.includes('flaticon.com')) ? ( <div className="pdf-preview-box"><span style={{ fontSize: '2rem' }}>📄</span><span>View Aadhar PDF</span></div> ) : ( <img src={convertGCSUrl(parcel.aadharCardPreview)} alt="Preview" className="file-preview-img" onDragStart={(e) => e.preventDefault()} /> )}
+                                                            {parcel.aadharCard?.type?.includes('pdf') || (typeof parcel.aadharCardPreview === 'string' && parcel.aadharCardPreview.includes('flaticon.com')) ? (<div className="pdf-preview-box"><span style={{ fontSize: '2rem' }}>📄</span><span>View Aadhar PDF</span></div>) : (<img src={convertGCSUrl(parcel.aadharCardPreview)} alt="Preview" className="file-preview-img" onDragStart={(e) => e.preventDefault()} />)}
                                                         </div>
                                                         <div className="preview-overlay">👁️ View Securely</div>
                                                     </div>
@@ -1008,7 +1010,7 @@ const LandParcelForm = () => {
                                                 {parcel.agreementPreview && (
                                                     <div className="file-preview-container" onClick={() => { setPreviewUrl(convertGCSUrl(parcel.agreementPreview)); setPreviewTitle('Signed Agreement'); setIsPreviewOpen(true); }} style={{ marginTop: '10px' }}>
                                                         <div className="secure-image-container">
-                                                            {parcel.agreement?.type?.includes('pdf') || (typeof parcel.agreementPreview === 'string' && parcel.agreementPreview.includes('flaticon.com')) ? ( <div className="pdf-preview-box"><span style={{ fontSize: '2rem' }}>📄</span><span>View Agreement PDF</span></div> ) : ( <img src={convertGCSUrl(parcel.agreementPreview)} alt="Preview" className="file-preview-img" onDragStart={(e) => e.preventDefault()} /> )}
+                                                            {parcel.agreement?.type?.includes('pdf') || (typeof parcel.agreementPreview === 'string' && parcel.agreementPreview.includes('flaticon.com')) ? (<div className="pdf-preview-box"><span style={{ fontSize: '2rem' }}>📄</span><span>View Agreement PDF</span></div>) : (<img src={convertGCSUrl(parcel.agreementPreview)} alt="Preview" className="file-preview-img" onDragStart={(e) => e.preventDefault()} />)}
                                                         </div>
                                                         <div className="preview-overlay">👁️ View Securely</div>
                                                     </div>
@@ -1223,21 +1225,21 @@ const LandParcelForm = () => {
                 }}>
                     <header style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
                         <h4 style={{ color: 'white', margin: 0 }}>{previewTitle}</h4>
-                        <button 
+                        <button
                             onClick={() => setIsPreviewOpen(false)}
                             style={{ background: 'var(--primary)', border: 'none', color: 'black', padding: '8px 16px', borderRadius: '8px', fontWeight: 'bold' }}
                         >CLOSE</button>
                     </header>
-                    
+
                     <div className="secure-image-container" onContextMenu={(e) => e.preventDefault()}>
-                        <img 
-                            src={previewUrl} 
-                            alt="Full Document" 
+                        <img
+                            src={previewUrl}
+                            alt="Full Document"
                             style={{ maxWidth: '100%', maxHeight: '80vh', borderRadius: '12px' }}
                             onDragStart={(e) => e.preventDefault()}
                         />
                     </div>
-                    
+
                     <p style={{ marginTop: '20px', color: 'var(--text-secondary)', fontSize: '0.8rem', fontStyle: 'italic', textAlign: 'center' }}>
                         🛡️ Document protection active. Sharing/Downloading is restricted.
                     </p>
