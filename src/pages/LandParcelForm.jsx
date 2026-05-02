@@ -523,7 +523,8 @@ const LandParcelForm = () => {
 
     const validateParcel = (index) => {
         const parcel = landParcels[index]
-        if (!parcel.parcelName) { alert("⚠️ Parcel Name is required."); return false; }
+        // Parcel Name is no longer mandatory as requested
+        // if (!parcel.parcelName) { alert("⚠️ Parcel Name is required."); return false; }
         if (!parcel.areaInHectares) { alert("⚠️ Area in Hectares is required."); return false; }
         if (!parcel.khataNum) { alert("⚠️ Khata Number is required."); return false; }
         if (!parcel.plotNum) { alert("⚠️ Plot Number is required."); return false; }
