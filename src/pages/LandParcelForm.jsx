@@ -117,7 +117,9 @@ const LandParcelForm = () => {
             aadharCard: null,
             aadharCardPreview: null,
             agreement: null,
-            agreementPreview: null
+            agreementPreview: null,
+            kmlFile: null,
+            kmlPreview: null
         }
     ])
 
@@ -210,13 +212,16 @@ const LandParcelForm = () => {
                                     farmerPhotoPreview: p.farmerPhoto || p.photo_path || null,
                                     aadharCardPreview: p.aadharCard || p.aadhar_path || null,
                                     agreementPreview: p.agreement || p.agreement_path || null,
+                                    kmlPreview: p.kml_path || null,
                                     // Store raw paths for re-submission without signing issues
                                     farmerPhotoPath: p.photo_path_raw || null,
                                     aadharCardPath: p.aadhar_path_raw || null,
                                     agreementPath: p.agreement_path_raw || null,
+                                    kmlPath: p.kml_path_raw || null,
                                     farmerPhoto: null,
                                     aadharCard: null,
-                                    agreement: null
+                                    agreement: null,
+                                    kmlFile: null
                                 }
                             })
                             setLandParcels(parsedParcels)
@@ -427,7 +432,9 @@ const LandParcelForm = () => {
             aadharCard: null,
             aadharCardPreview: null,
             agreement: null,
-            agreementPreview: null
+            agreementPreview: null,
+            kmlFile: null,
+            kmlPreview: null
         }])
     }
 
@@ -580,7 +587,9 @@ const LandParcelForm = () => {
             aadharCard: null,
             aadharCardPreview: null,
             agreement: null,
-            agreementPreview: null
+            agreementPreview: null,
+            kmlFile: null,
+            kmlPreview: null
         }])
         setActiveParcelIndex(landParcels.length) // Move to the newly added parcel
     }
@@ -615,6 +624,59 @@ const LandParcelForm = () => {
             })
             setLandParcels(updatedParcels)
         }
+    }
+
+    // Parse KML file to extract lat/lng coordinates
+    const parseKMLFile = (file, parcelId) => {
+        const reader = new FileReader()
+        reader.onload = (e) => {
+            try {
+                const parser = new DOMParser()
+                const kmlDoc = parser.parseFromString(e.target.result, 'application/xml')
+                const coordinates = kmlDoc.getElementsByTagName('coordinates')
+                const latList = []
+                const lngList = []
+                for (let i = 0; i < coordinates.length; i++) {
+                    const raw = coordinates[i].textContent.trim()
+                    const pairs = raw.split(/\s+/)
+                    pairs.forEach(pair => {
+                        const parts = pair.split(',')
+                        if (parts.length >= 2) {
+                            const lng = parseFloat(parts[0])
+                            const lat = parseFloat(parts[1])
+                            if (!isNaN(lat) && !isNaN(lng)) {
+                                latList.push(lat)
+                                lngList.push(lng)
+                            }
+                        }
+                    })
+                }
+                if (latList.length > 0) {
+                    setLandParcels(prev => prev.map(p => {
+                        if (p.id === parcelId) {
+                            return { ...p, coordinates: { latitude: latList, longitude: lngList }, kmlFile: file, kmlPreview: file.name }
+                        }
+                        return p
+                    }))
+                    alert(`✅ KML parsed! ${latList.length} coordinates extracted.`)
+                } else {
+                    alert('⚠️ No valid coordinates found in KML file.')
+                    // Still store the file even if no coords parsed
+                    setLandParcels(prev => prev.map(p => {
+                        if (p.id === parcelId) return { ...p, kmlFile: file, kmlPreview: file.name }
+                        return p
+                    }))
+                }
+            } catch (err) {
+                console.error('KML parse error:', err)
+                alert('⚠️ Could not parse KML file. File saved but no coordinates extracted.')
+                setLandParcels(prev => prev.map(p => {
+                    if (p.id === parcelId) return { ...p, kmlFile: file, kmlPreview: file.name }
+                    return p
+                }))
+            }
+        }
+        reader.readAsText(file)
     }
 
     const handleSubmit = async (e) => {
@@ -668,6 +730,7 @@ const LandParcelForm = () => {
             if (parcel.farmerPhoto) submitData.append(`photo_${index}`, parcel.farmerPhoto)
             if (parcel.aadharCard) submitData.append(`aadharCard_${index}`, parcel.aadharCard)
             if (parcel.agreement) submitData.append(`agreement_${index}`, parcel.agreement)
+            if (parcel.kmlFile) submitData.append(`kmlFile_${index}`, parcel.kmlFile)
         })
 
         try {
@@ -1025,6 +1088,28 @@ const LandParcelForm = () => {
                                         <button type="button" className="glass capture-gps-btn" onClick={() => captureGPS(parcel.id)} disabled={capturingGps === parcel.id}>
                                             {capturingGps === parcel.id ? '🛰️ Capturing...' : `📍 Capture GPS Point (${parcel.coordinates.latitude.length} pts)`}
                                         </button>
+
+                                        {/* KML Upload Section */}
+                                        <div style={{ marginTop: '10px', padding: '12px', backgroundColor: 'rgba(100, 255, 218, 0.03)', borderRadius: '10px', border: '1px dashed rgba(100, 255, 218, 0.3)' }}>
+                                            <p style={{ color: '#64ffda', fontSize: '0.8rem', fontWeight: '600', marginBottom: '8px' }}>📂 Upload KML File (Optional)</p>
+                                            <p style={{ color: 'var(--text-secondary)', fontSize: '0.7rem', marginBottom: '10px', fontStyle: 'italic' }}>
+                                                Upload a .kml file — coordinates will be auto-extracted and shown on the map.
+                                            </p>
+                                            <input
+                                                type="file"
+                                                accept=".kml,application/vnd.google-earth.kml+xml"
+                                                className="beast-input"
+                                                onChange={(e) => {
+                                                    const file = e.target.files[0]
+                                                    if (file) parseKMLFile(file, parcel.id)
+                                                }}
+                                            />
+                                            {parcel.kmlPreview && (
+                                                <p style={{ color: '#64ffda', fontSize: '0.75rem', marginTop: '8px' }}>
+                                                    ✅ KML: {typeof parcel.kmlPreview === 'string' ? parcel.kmlPreview : 'Uploaded'} — {parcel.coordinates.latitude.length} pts
+                                                </p>
+                                            )}
+                                        </div>
                                     </div>
                                 </div>
                             )
