@@ -383,15 +383,6 @@ const LandParcelForm = () => {
             setErrors(prev => ({ ...prev, [name]: '' }))
         }
 
-        // Mobile number validation: only allow digits and max 10 characters
-        if (name === 'contact') {
-            const numericValue = value.replace(/\D/g, '')
-            if (numericValue.length <= 10) {
-                setFormData(prev => ({ ...prev, [name]: numericValue }))
-            }
-            return
-        }
-
         setFormData(prev => ({ ...prev, [name]: value }))
     }
 
@@ -542,11 +533,12 @@ const LandParcelForm = () => {
             return false
         }
         */
-        if (!formData.contact) { alert("⚠️ Mobile Number is required."); return false; }
-        if (!/^[6-9]\d{9}$/.test(formData.contact)) {
-            alert("⚠️ Mobile number must be exactly 10 digits and start with 6, 7, 8, or 9.")
-            return false
-        }
+        // Mobile number validation removed - any value accepted
+        // if (!formData.contact) { alert("⚠️ Mobile Number is required."); return false; }
+        // if (!/^[6-9]\d{9}$/.test(formData.contact)) {
+        //     alert("⚠️ Mobile number must be exactly 10 digits and start with 6, 7, 8, or 9.")
+        //     return false
+        // }
         if (!parcel.farmerPhoto && !parcel.farmerPhotoPreview) { alert("⚠️ Farmer Photo is required for parcel."); return false; }
         if (!parcel.aadharCard && !parcel.aadharCardPreview) { alert("⚠️ Aadhar Card is required for parcel."); return false; }
         if (!parcel.agreement && !parcel.agreementPreview) { alert("⚠️ Signed Agreement is required for parcel."); return false; }
