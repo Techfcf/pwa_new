@@ -968,7 +968,7 @@ const LandParcelForm = () => {
                                         </div>
 
                                         <div className="form-group">
-                                            <label>Land Parcel Name</label>
+                                            <label>Farmer Name</label>
                                             <input className="beast-input" placeholder="e.g. Suryakant Patel" value={parcel.parcelName} onChange={(e) => handleParcelChange(parcel.id, 'parcelName', e.target.value)} />
                                         </div>
                                         <div className="form-group">
