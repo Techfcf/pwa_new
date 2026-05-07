@@ -482,7 +482,7 @@ const LandParcelForm = () => {
     }
 
     const validateStep1 = () => {
-        const required = ['farmerName', 'gender', 'state', 'district', 'block', 'grampanchayat', 'village', 'interventionAreaType']
+        const required = ['farmerName', 'state', 'district', 'block', 'grampanchayat', 'village', 'interventionAreaType']
         for (const field of required) {
             if (!formData[field]) {
                 alert(`⚠️ Please fill "${field.replace(/([A-Z])/g, ' $1')}" before moving to the next step.`)
