@@ -64,7 +64,7 @@ const LandHistory = () => {
                                 </div>
                                 <h4 style={{ color: 'white', fontSize: '1.1rem', marginBottom: '5px' }}>{m.farmerName}</h4>
                                 <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '15px' }}>
-                                    Village: <span style={{ color: 'white' }}>{m.village}</span> • Contact: <span style={{ color: 'white' }}>{m.contact}</span>
+                                    Village: <span style={{ color: 'white' }}>{m.village}</span> • Contact: <span style={{ color: 'white' }}>{m.contact}</span> • Gender: <span style={{ color: 'white' }}>{m.gender || 'N/A'}</span>
                                     {m.intervention_area_type && (
                                         <>
                                             {' • '}
