@@ -83,8 +83,6 @@ const LandParcelForm = () => {
     const [formData, setFormData] = useState({
         // Farmer Details
         farmerName: '',
-        contact: '',
-        gender: '',
         interviewerName: user?.email || '',
         surveyDate: new Date().toISOString().split('T')[0],
 
@@ -108,6 +106,8 @@ const LandParcelForm = () => {
         {
             id: 1,
             parcelName: '',
+            contact: '',
+            gender: '',
             areaInHectares: '',
             khataNum: '',
             plotNum: '',
@@ -414,6 +414,8 @@ const LandParcelForm = () => {
         setLandParcels([...landParcels, {
             id: Date.now(),
             parcelName: '',
+            contact: '',
+            gender: '',
             areaInHectares: '',
             khataNum: '',
             plotNum: '',
@@ -526,6 +528,9 @@ const LandParcelForm = () => {
         if (!parcel.areaInHectares) { alert("⚠️ Area in Hectares is required."); return false; }
         if (!parcel.khataNum) { alert("⚠️ Khata Number is required."); return false; }
         if (!parcel.plotNum) { alert("⚠️ Plot Number is required."); return false; }
+        if (!parcel.contact) { alert("⚠️ Mobile Number is required for this parcel."); return false; }
+        if (parcel.contact.length !== 10) { alert("⚠️ Mobile Number must be 10 digits."); return false; }
+        if (!parcel.gender) { alert("⚠️ Gender is required for this parcel."); return false; }
         // Coordinate validation removed as requested
         /*
         if (parcel.coordinates.latitude.length === 0 || (!parcel.coordinates.latitude[0] && !parcel.coordinates.longitude[0])) {
@@ -570,6 +575,8 @@ const LandParcelForm = () => {
         setLandParcels([...landParcels, {
             id: newId,
             parcelName: '',
+            contact: '',
+            gender: '',
             areaInHectares: '',
             khataNum: '',
             plotNum: '',
@@ -830,15 +837,7 @@ const LandParcelForm = () => {
                             )}
                         </div>
 
-                        <div className="form-group">
-                            <label>Gender</label>
-                            <select className="beast-input" name="gender" value={formData.gender} onChange={handleChange} required>
-                                <option value="">Select Gender</option>
-                                <option value="Mixed">Prefer Not to Say</option>
-                                <option value="Male">Male</option>
-                                <option value="Female">Female</option>
-                            </select>
-                        </div>
+
 
                         <h4 className="header-title-m3 location-details-header">Location Details</h4>
                         <div className="form-group">
@@ -973,7 +972,29 @@ const LandParcelForm = () => {
                                         </div>
                                         <div className="form-group">
                                             <label>Mobile Number</label>
-                                            <input className="beast-input" name="contact" value={formData.contact} onChange={handleChange} required placeholder="10-digit Mobile" type="tel" maxLength="10" />
+                                            <input 
+                                                className="beast-input" 
+                                                value={parcel.contact} 
+                                                onChange={(e) => handleParcelChange(parcel.id, 'contact', e.target.value)} 
+                                                required 
+                                                placeholder="10-digit Mobile" 
+                                                type="tel" 
+                                                maxLength="10" 
+                                            />
+                                        </div>
+                                        <div className="form-group">
+                                            <label>Gender</label>
+                                            <select 
+                                                className="beast-input" 
+                                                value={parcel.gender} 
+                                                onChange={(e) => handleParcelChange(parcel.id, 'gender', e.target.value)} 
+                                                required
+                                            >
+                                                <option value="">Select Gender</option>
+                                                <option value="Mixed">Prefer Not to Say</option>
+                                                <option value="Male">Male</option>
+                                                <option value="Female">Female</option>
+                                            </select>
                                         </div>
 
                                         <div className="input-grid-3">
@@ -1186,14 +1207,7 @@ const LandParcelForm = () => {
                                     <span className="preview-label">Full Name</span>
                                     <span className="preview-value">{formData.farmerName}</span>
                                 </div>
-                                <div className="preview-item">
-                                    <span className="preview-label">Mobile</span>
-                                    <span className="preview-value">{formData.contact}</span>
-                                </div>
-                                <div className="preview-item">
-                                    <span className="preview-label">Gender</span>
-                                    <span className="preview-value">{formData.gender}</span>
-                                </div>
+
                                 <div className="preview-item">
                                     <span className="preview-label">Village / GP</span>
                                     <span className="preview-value">{formData.village}, {formData.grampanchayat}</span>
@@ -1249,6 +1263,14 @@ const LandParcelForm = () => {
                                         <div className="preview-item">
                                             <span className="preview-label">Plot No</span>
                                             <span className="preview-value">{p.plotNum || 'N/A'}</span>
+                                        </div>
+                                        <div className="preview-item">
+                                            <span className="preview-label">Mobile</span>
+                                            <span className="preview-value">{p.contact || 'N/A'}</span>
+                                        </div>
+                                        <div className="preview-item">
+                                            <span className="preview-label">Gender</span>
+                                            <span className="preview-value">{p.gender || 'N/A'}</span>
                                         </div>
                                         <div className="preview-item">
                                             <span className="preview-label">Crop</span>
