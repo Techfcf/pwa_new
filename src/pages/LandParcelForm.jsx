@@ -603,6 +603,14 @@ const LandParcelForm = () => {
                 return
             }
 
+            // Document size restriction (e.g., 5MB)
+            const MAX_DOC_SIZE = 5 * 1024 * 1024; // 5MB
+            if (file.size > MAX_DOC_SIZE) {
+                alert(`⚠️ Document too large! Maximum allowed size is 5MB. Current file: ${(file.size / (1024 * 1024)).toFixed(2)}MB`);
+                e.target.value = '';
+                return;
+            }
+
             let finalFile = file
             if (file.type.startsWith('image/')) {
                 finalFile = await compressImage(file)
@@ -1114,7 +1122,15 @@ const LandParcelForm = () => {
                                                 className="beast-input"
                                                 onChange={(e) => {
                                                     const file = e.target.files[0]
-                                                    if (file) parseKMLFile(file, parcel.id)
+                                                    if (file) {
+                                                        // KML Size Restriction (50KB)
+                                                        if (file.size > 50 * 1024) {
+                                                            alert(`⚠️ KML file too large! Maximum allowed size is 50KB. Your file: ${(file.size / 1024).toFixed(1)}KB`);
+                                                            e.target.value = '';
+                                                            return;
+                                                        }
+                                                        parseKMLFile(file, parcel.id)
+                                                    }
                                                 }}
                                             />
                                             {parcel.kmlPreview && (
