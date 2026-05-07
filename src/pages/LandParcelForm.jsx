@@ -218,6 +218,8 @@ const LandParcelForm = () => {
                                     aadharCardPath: p.aadhar_path_raw || null,
                                     agreementPath: p.agreement_path_raw || null,
                                     kmlPath: p.kml_path_raw || null,
+                                    contact: p.contact || '',
+                                    gender: p.gender || '',
                                     farmerPhoto: null,
                                     aadharCard: null,
                                     agreement: null,
@@ -528,8 +530,8 @@ const LandParcelForm = () => {
         if (!parcel.areaInHectares) { alert("⚠️ Area in Hectares is required."); return false; }
         if (!parcel.khataNum) { alert("⚠️ Khata Number is required."); return false; }
         if (!parcel.plotNum) { alert("⚠️ Plot Number is required."); return false; }
-        if (!parcel.contact) { alert("⚠️ Mobile Number is required for this parcel."); return false; }
-        if (parcel.contact.length !== 10) { alert("⚠️ Mobile Number must be 10 digits."); return false; }
+        // Mobile Number is now optional as requested
+        if (parcel.contact && parcel.contact.length !== 10) { alert("⚠️ Mobile Number must be 10 digits if provided."); return false; }
         if (!parcel.gender) { alert("⚠️ Gender is required for this parcel."); return false; }
         // Coordinate validation removed as requested
         /*
