@@ -12,7 +12,12 @@ export const convertGCSUrl = (url) => {
     return url.replace("gs://", "https://storage.googleapis.com/");
   }
 
-  // If it's a relative storage path or doesn't have a protocol, point it to our backend proxy
+  // If it's already an absolute URL, return it
+  if (url.startsWith('http')) {
+    return url;
+  }
+
+  // If it's a relative storage path, point it to our backend proxy
   if (url.search(/Landparcel-documents|onboarding_tools_data/) !== -1 || !url.startsWith("http")) {
     // Clean leading slash if any
     const cleanPath = url.replace(/^\//, '');
