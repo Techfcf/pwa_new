@@ -443,11 +443,10 @@ const LandParcelForm = () => {
     }
 
     const handleParcelChange = (id, field, value) => {
-        const updatedParcels = landParcels.map(p => {
+        setLandParcels(prevParcels => prevParcels.map(p => {
             if (p.id === id) return { ...p, [field]: value }
             return p
-        })
-        setLandParcels(updatedParcels)
+        }))
     }
 
     const [capturingGps, setCapturingGps] = useState(null) // Tracks which parcel is capturing
@@ -461,7 +460,7 @@ const LandParcelForm = () => {
             const lng = pos.coords.longitude.toFixed(6)
             const accuracy = pos.coords.accuracy.toFixed(1)
 
-            const updatedParcels = landParcels.map(p => {
+            setLandParcels(prevParcels => prevParcels.map(p => {
                 if (p.id === id) {
                     const newLatitudes = [...p.coordinates.latitude, lat];
                     const newLongitudes = [...p.coordinates.longitude, lng];
@@ -476,8 +475,7 @@ const LandParcelForm = () => {
                     }
                 }
                 return p
-            })
-            setLandParcels(updatedParcels)
+            }))
             setCapturingGps(null)
             alert(`✓ Point Captured! (Accuracy: ${accuracy}m)`)
         } catch (err) {
