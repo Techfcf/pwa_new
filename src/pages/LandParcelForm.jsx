@@ -1067,6 +1067,15 @@ const LandParcelForm = () => {
                                                                 longitude: [...firstParcel.coordinates.longitude]
                                                             });
                                                             handleParcelChange(parcel.id, 'inputMethod', firstParcel.inputMethod || 'manual');
+                                                        } else if (val === 'different') {
+                                                            handleParcelChange(parcel.id, 'sameGeometry', 'different');
+                                                            handleParcelChange(parcel.id, 'coordinates', { latitude: [], longitude: [] });
+                                                            handleParcelChange(parcel.id, 'inputMethod', 'manual');
+                                                            // Scroll to location input section after a brief delay
+                                                            setTimeout(() => {
+                                                                const el = document.getElementById(`location-input-${parcel.id}`);
+                                                                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                                            }, 100);
                                                         } else {
                                                             handleParcelChange(parcel.id, 'sameGeometry', val);
                                                             handleParcelChange(parcel.id, 'coordinates', { latitude: [], longitude: [] });
@@ -1090,7 +1099,7 @@ const LandParcelForm = () => {
                                         {/* === LOCATION INPUT: Show only if first parcel OR 'different' selected === */}
                                         {(index === 0 || parcel.sameGeometry === 'different') && (
                                         <React.Fragment>
-                                        <div className="form-group" style={{ marginTop: '20px' }}>
+                                        <div id={`location-input-${parcel.id}`} className="form-group" style={{ marginTop: '20px' }}>
                                             <label style={{ color: '#64ffda', fontWeight: 'bold' }}>Location Input Method</label>
                                             <select 
                                                 className="beast-input" 
@@ -1228,15 +1237,15 @@ const LandParcelForm = () => {
                             )
                         ))}
 
-                        {/* LIVE GPS MAP PREVIEW */}
+                        {/* LIVE GPS MAP PREVIEW - Only Active Parcel */}
                         <div className="map-preview-container">
                             <div className="map-header">
-                                <span className="map-title">📍 Live GPS Preview (Polygon)</span>
-                                <span className="map-hint">Captured points will form a shape here</span>
+                                <span className="map-title">📍 Live GPS Preview — Parcel {activeParcelIndex + 1}</span>
+                                <span className="map-hint">Showing current parcel only</span>
                             </div>
                             <div style={{ height: '300px', width: '100%', borderRadius: '12px', overflow: 'hidden', border: '1px solid rgba(100, 255, 218, 0.3)' }}>
                                 <MapContainer
-                                    center={[20.5937, 78.9629]} // Default to India center
+                                    center={[20.5937, 78.9629]}
                                     zoom={4}
                                     style={{ height: '100%', width: '100%' }}
                                     scrollWheelZoom={false}
@@ -1245,16 +1254,18 @@ const LandParcelForm = () => {
                                         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                                         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                                     />
-                                    {landParcels.map((parcel, pIdx) => {
-                                        const positions = parcel.coordinates.latitude.map((lat, i) => [
+                                    {(() => {
+                                        const activeParcel = landParcels[activeParcelIndex];
+                                        if (!activeParcel) return null;
+                                        const positions = activeParcel.coordinates.latitude.map((lat, i) => [
                                             parseFloat(lat),
-                                            parseFloat(parcel.coordinates.longitude[i])
+                                            parseFloat(activeParcel.coordinates.longitude[i])
                                         ]).filter(pos => !isNaN(pos[0]) && !isNaN(pos[1]));
 
                                         if (positions.length === 0) return null;
 
                                         return (
-                                            <React.Fragment key={parcel.id}>
+                                            <React.Fragment>
                                                 {positions.length >= 3 && (
                                                     <Polygon
                                                         positions={positions}
@@ -1267,14 +1278,13 @@ const LandParcelForm = () => {
                                                 )}
                                                 {positions.length > 0 && positions.length < 3 && (
                                                     positions.map((pos, i) => (
-                                                        <Marker key={`${pIdx}-${i}`} position={pos} />
+                                                        <Marker key={i} position={pos} />
                                                     ))
                                                 )}
-                                                {/* Auto-center to the last captured point of the last changed parcel */}
                                                 <ChangeView center={positions[positions.length - 1]} zoom={18} />
                                             </React.Fragment>
                                         );
-                                    })}
+                                    })()}
                                 </MapContainer>
                             </div>
                         </div>
