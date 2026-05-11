@@ -695,6 +695,16 @@ const LandParcelForm = () => {
         e.preventDefault()
         setLoading(true)
 
+        // --- FINAL VALIDATION BEFORE SUBMISSION ---
+        for (let i = 0; i < landParcels.length; i++) {
+            if (!validateParcel(i)) {
+                setActiveParcelIndex(i); // Move to the parcel that failed validation
+                setStep(2); // Ensure we are on the parcel step
+                setLoading(false);
+                return;
+            }
+        }
+
         // --- OFFLINE HANDLING ---
         if (!isOnline()) {
             console.log('📡 Offline detected. Queueing submission...')
@@ -1124,7 +1134,7 @@ const LandParcelForm = () => {
                                             </p>
 
                                             <div className="form-group">
-                                                <label>Farmer Photo</label>
+                                                <label>Farmer Photo <span style={{ color: '#ff4d4f' }}>* (Required)</span></label>
                                                 <input type="file" accept="image/*,.pdf" onChange={(e) => handleParcelFileChange(parcel.id, 'farmerPhoto', e)} className="beast-input" />
                                                 {parcel.farmerPhotoPreview && (
                                                     <div className="file-preview-container" onClick={() => { setPreviewUrl(convertGCSUrl(parcel.farmerPhotoPreview)); setPreviewTitle('Farmer Photo'); setIsPreviewOpen(true); }} style={{ marginTop: '10px' }}>
@@ -1137,7 +1147,7 @@ const LandParcelForm = () => {
                                             </div>
 
                                             <div className="form-group">
-                                                <label>Aadhar Card</label>
+                                                <label>Aadhar Card <span style={{ color: '#ff4d4f' }}>* (Required)</span></label>
                                                 <input type="file" accept="image/*,.pdf" onChange={(e) => handleParcelFileChange(parcel.id, 'aadharCard', e)} className="beast-input" />
                                                 {parcel.aadharCardPreview && (
                                                     <div className="file-preview-container" onClick={() => { setPreviewUrl(convertGCSUrl(parcel.aadharCardPreview)); setPreviewTitle('Aadhar Card'); setIsPreviewOpen(true); }} style={{ marginTop: '10px' }}>
@@ -1150,7 +1160,7 @@ const LandParcelForm = () => {
                                             </div>
 
                                             <div className="form-group" style={{ marginBottom: '0' }}>
-                                                <label>Signed Agreement</label>
+                                                <label>Signed Agreement <span style={{ color: '#ff4d4f' }}>* (Required)</span></label>
                                                 <input type="file" accept="image/*,.pdf" onChange={(e) => handleParcelFileChange(parcel.id, 'agreement', e)} className="beast-input" />
                                                 {parcel.agreementPreview && (
                                                     <div className="file-preview-container" onClick={() => { setPreviewUrl(convertGCSUrl(parcel.agreementPreview)); setPreviewTitle('Signed Agreement'); setIsPreviewOpen(true); }} style={{ marginTop: '10px' }}>
