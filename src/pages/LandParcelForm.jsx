@@ -120,7 +120,8 @@ const LandParcelForm = () => {
             agreementPreview: null,
             kmlFile: null,
             kmlPreview: null,
-            inputMethod: 'manual' // Default method
+            inputMethod: 'manual', // Default method
+            sameGeometry: '' // '' = N/A (first parcel), 'same' or 'different' for subsequent
         }
     ])
 
@@ -593,7 +594,8 @@ const LandParcelForm = () => {
             agreementPreview: null,
             kmlFile: null,
             kmlPreview: null,
-            inputMethod: 'manual'
+            inputMethod: 'manual',
+            sameGeometry: '' // Needs selection by user for parcels after the first
         }])
         setActiveParcelIndex(landParcels.length) // Move to the newly added parcel
     }
@@ -1042,6 +1044,52 @@ const LandParcelForm = () => {
                                             </div>
                                         </div>
 
+                                        {/* === GEOMETRY OPTION: Only for parcels after the first === */}
+                                        {index > 0 && (
+                                            <div className="form-group" style={{ marginTop: '20px', padding: '14px', backgroundColor: 'rgba(100, 255, 218, 0.07)', borderRadius: '12px', border: '1px solid rgba(100, 255, 218, 0.25)' }}>
+                                                <label style={{ color: '#64ffda', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                                    📍 Location / Geometry
+                                                </label>
+                                                <p style={{ color: 'var(--text-secondary)', fontSize: '0.72rem', marginBottom: '10px', fontStyle: 'italic' }}>
+                                                    Is the location of this parcel same as Parcel 1?
+                                                </p>
+                                                <select
+                                                    className="beast-input"
+                                                    value={parcel.sameGeometry}
+                                                    onChange={(e) => {
+                                                        const val = e.target.value;
+                                                        if (val === 'same') {
+                                                            // Auto-copy coordinates from the first parcel
+                                                            const firstParcel = landParcels[0];
+                                                            handleParcelChange(parcel.id, 'sameGeometry', 'same');
+                                                            handleParcelChange(parcel.id, 'coordinates', {
+                                                                latitude: [...firstParcel.coordinates.latitude],
+                                                                longitude: [...firstParcel.coordinates.longitude]
+                                                            });
+                                                            handleParcelChange(parcel.id, 'inputMethod', firstParcel.inputMethod || 'manual');
+                                                        } else {
+                                                            handleParcelChange(parcel.id, 'sameGeometry', val);
+                                                            handleParcelChange(parcel.id, 'coordinates', { latitude: [], longitude: [] });
+                                                        }
+                                                    }}
+                                                    style={{ border: parcel.sameGeometry === '' ? '1px solid rgba(255,100,100,0.5)' : '1px solid rgba(100, 255, 218, 0.3)' }}
+                                                >
+                                                    <option value="">-- Select Location Type --</option>
+                                                    <option value="same">✅ Same as Parcel 1 (Auto-copy geometry)</option>
+                                                    <option value="different">✏️ Different Location (Enter manually)</option>
+                                                </select>
+
+                                                {parcel.sameGeometry === 'same' && (
+                                                    <p style={{ color: '#64ffda', fontSize: '0.78rem', marginTop: '10px', padding: '8px 12px', backgroundColor: 'rgba(100,255,218,0.1)', borderRadius: '8px' }}>
+                                                        ✅ Geometry copied from Parcel 1 — {landParcels[0].coordinates.latitude.length} point(s)
+                                                    </p>
+                                                )}
+                                            </div>
+                                        )}
+
+                                        {/* === LOCATION INPUT: Show only if first parcel OR 'different' selected === */}
+                                        {(index === 0 || parcel.sameGeometry === 'different') && (
+                                        <React.Fragment>
                                         <div className="form-group" style={{ marginTop: '20px' }}>
                                             <label style={{ color: '#64ffda', fontWeight: 'bold' }}>Location Input Method</label>
                                             <select 
@@ -1125,6 +1173,9 @@ const LandParcelForm = () => {
                                                     </p>
                                                 )}
                                             </div>
+                                        )}
+
+                                        </React.Fragment>
                                         )}
 
                                         <div className="document-upload-section" style={{ marginTop: '20px', padding: '15px', backgroundColor: 'rgba(100, 255, 218, 0.05)', borderRadius: '12px', border: '1px solid rgba(100, 255, 218, 0.1)' }}>
