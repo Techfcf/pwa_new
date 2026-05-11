@@ -718,7 +718,7 @@ const LandParcelForm = () => {
                 },
                 files: {
                     // Store parcel documents in an array structure
-                    parcelDocuments: landParcels.map((p, index) => ({ id: p.id, index, farmerPhoto: p.farmerPhoto, aadharCard: p.aadharCard, agreement: p.agreement }))
+                    parcelDocuments: landParcels.map((p, index) => ({ id: p.id, index, farmerPhoto: p.farmerPhoto, aadharCard: p.aadharCard, agreement: p.agreement, kmlFile: p.kmlFile }))
                 }
             }
 

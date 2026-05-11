@@ -39,8 +39,20 @@ export const addToQueue = async (formData) => {
         
         if (formData.files) {
             for (const key of Object.keys(formData.files)) {
-                if (formData.files[key]) {
-                    processedData.files[key] = await fileToBase64(formData.files[key])
+                const fileValue = formData.files[key];
+                if (!fileValue) continue;
+
+                if (key === 'parcelDocuments' && Array.isArray(fileValue)) {
+                    // Handle array of parcel documents (Module 3)
+                    processedData.files[key] = await Promise.all(fileValue.map(async (p) => ({
+                        ...p,
+                        farmerPhoto: await fileToBase64(p.farmerPhoto),
+                        aadharCard: await fileToBase64(p.aadharCard),
+                        agreement: await fileToBase64(p.agreement),
+                        kmlFile: await fileToBase64(p.kmlFile)
+                    })));
+                } else if (fileValue instanceof File || fileValue instanceof Blob) {
+                    processedData.files[key] = await fileToBase64(fileValue)
                 }
             }
         }
@@ -98,10 +110,25 @@ export const syncPendingSubmissions = async () => {
 
                 // Add files with filenames (crucial for backend GCS upload)
                 if (submission.files) {
-                    // Reconstruct from Base64
+                    // Handle Module 3 Multiple Parcels
+                    if (submission.files.parcelDocuments && Array.isArray(submission.files.parcelDocuments)) {
+                        submission.files.parcelDocuments.forEach((p, index) => {
+                            const farmerPhoto = base64ToFile(p.farmerPhoto);
+                            const aadharCard = base64ToFile(p.aadharCard);
+                            const agreement = base64ToFile(p.agreement);
+                            const kmlFile = base64ToFile(p.kmlFile);
+
+                            if (farmerPhoto) formData.append(`photo_${index}`, farmerPhoto, `farmer_${index}.jpg`);
+                            if (aadharCard) formData.append(`aadharCard_${index}`, aadharCard, `aadhar_${index}.jpg`);
+                            if (agreement) formData.append(`agreement_${index}`, agreement, `agreement_${index}.jpg`);
+                            if (kmlFile) formData.append(`kmlFile_${index}`, kmlFile, `kml_${index}.kml`);
+                        });
+                    }
+
+                    // Handle Module 1 (Fallback for older queued items)
                     const reconstructedFiles = {}
                     for (const key of Object.keys(submission.files)) {
-                        if (submission.files[key]) {
+                        if (key !== 'parcelDocuments' && submission.files[key]) {
                             reconstructedFiles[key] = submission.files[key].data 
                                 ? base64ToFile(submission.files[key]) 
                                 : submission.files[key]
@@ -117,17 +144,6 @@ export const syncPendingSubmissions = async () => {
                     }
                     if (reconstructedFiles.groupPhoto) {
                         formData.append('groupPhoto', reconstructedFiles.groupPhoto, 'meeting_photo.jpg')
-                    }
-
-                    // Module 3 Files
-                    if (reconstructedFiles.photo) {
-                        formData.append('photo', reconstructedFiles.photo, 'farmer_photo.jpg')
-                    }
-                    if (reconstructedFiles.aadharCard) {
-                        formData.append('aadharCard', reconstructedFiles.aadharCard, 'aadhar.jpg')
-                    }
-                    if (reconstructedFiles.agreement) {
-                        formData.append('agreement', reconstructedFiles.agreement, 'agreement.jpg')
                     }
                 }
 
