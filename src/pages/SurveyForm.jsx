@@ -352,6 +352,7 @@ const SurveyForm = () => {
         if (currentStep === 1) {
             if (!formData.facilitator_name) newErrors.facilitator_name = 'Required'
             if (!formData.gender) newErrors.gender = 'Required'
+            if (!formData.meeting_date) newErrors.meeting_date = 'Required'
             if (!codes.state && !formData.state) newErrors.state = 'Required'
             if (!codes.district && !formData.district) newErrors.district = 'Required'
         } else if (currentStep === 2) {
@@ -631,6 +632,22 @@ const SurveyForm = () => {
                                 <option value="Female">Female</option>
                                 <option value="Mixed">Not show</option>
                             </select>
+                        </div>
+
+                        <div style={{ marginBottom: '20px' }}>
+                            <label style={{ color: errors.meeting_date ? '#ff6b6b' : 'inherit' }}>Meeting Date</label>
+                            <input
+                                type="date"
+                                className={`beast-input ${errors.meeting_date ? 'input-error' : ''}`}
+                                name="meeting_date"
+                                value={formData.meeting_date}
+                                onChange={(e) => {
+                                    handleChange(e)
+                                    setErrors(prev => ({ ...prev, meeting_date: '' }))
+                                }}
+                                style={errors.meeting_date ? { borderColor: '#ff6b6b', boxShadow: '0 0 5px rgba(255,107,107,0.3)' } : {}}
+                                required
+                            />
                         </div>
 
                         <div style={{ marginBottom: '20px' }}>
