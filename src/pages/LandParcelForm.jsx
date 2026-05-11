@@ -119,7 +119,8 @@ const LandParcelForm = () => {
             agreement: null,
             agreementPreview: null,
             kmlFile: null,
-            kmlPreview: null
+            kmlPreview: null,
+            inputMethod: 'manual' // Default method
         }
     ])
 
@@ -429,7 +430,8 @@ const LandParcelForm = () => {
             agreement: null,
             agreementPreview: null,
             kmlFile: null,
-            kmlPreview: null
+            kmlPreview: null,
+            inputMethod: 'manual'
         }])
     }
 
@@ -590,7 +592,8 @@ const LandParcelForm = () => {
             agreement: null,
             agreementPreview: null,
             kmlFile: null,
-            kmlPreview: null
+            kmlPreview: null,
+            inputMethod: 'manual'
         }])
         setActiveParcelIndex(landParcels.length) // Move to the newly added parcel
     }
@@ -1027,40 +1030,93 @@ const LandParcelForm = () => {
                                                 <label>Plot No.</label>
                                                 <input className="beast-input" placeholder="456" value={parcel.plotNum} onChange={(e) => handleParcelChange(parcel.id, 'plotNum', e.target.value)} />
                                             </div>
+                                            </div>
                                         </div>
 
-                                        <div className="input-grid-2">
-                                            <div className="form-group">
-                                                <label>Latitude (Manual)</label>
-                                                <input
-                                                    type="number"
-                                                    step="any"
-                                                    className="beast-input"
-                                                    placeholder="e.g. 23.4567"
-                                                    value={parcel.coordinates?.latitude?.[0] !== undefined ? parcel.coordinates.latitude[0] : ''}
-                                                    onChange={(e) => {
-                                                        const newLat = [...(parcel.coordinates?.latitude || [])]
-                                                        newLat[0] = e.target.value
-                                                        handleParcelChange(parcel.id, 'coordinates', { ...parcel.coordinates, latitude: newLat })
-                                                    }}
-                                                />
-                                            </div>
-                                            <div className="form-group">
-                                                <label>Longitude (Manual)</label>
-                                                <input
-                                                    type="number"
-                                                    step="any"
-                                                    className="beast-input"
-                                                    placeholder="e.g. 85.3456"
-                                                    value={parcel.coordinates?.longitude?.[0] !== undefined ? parcel.coordinates.longitude[0] : ''}
-                                                    onChange={(e) => {
-                                                        const newLon = [...(parcel.coordinates?.longitude || [])]
-                                                        newLon[0] = e.target.value
-                                                        handleParcelChange(parcel.id, 'coordinates', { ...parcel.coordinates, longitude: newLon })
-                                                    }}
-                                                />
-                                            </div>
+                                        <div className="form-group" style={{ marginTop: '20px' }}>
+                                            <label style={{ color: '#64ffda', fontWeight: 'bold' }}>Location Input Method</label>
+                                            <select 
+                                                className="beast-input" 
+                                                value={parcel.inputMethod || 'manual'} 
+                                                onChange={(e) => handleParcelChange(parcel.id, 'inputMethod', e.target.value)}
+                                                style={{ border: '1px solid rgba(100, 255, 218, 0.3)' }}
+                                            >
+                                                <option value="manual">✍️ Manual Lat/Lon</option>
+                                                <option value="gps">📍 Capture GPS Point</option>
+                                                <option value="kml">📂 Upload KML File</option>
+                                            </select>
                                         </div>
+
+                                        {parcel.inputMethod === 'manual' && (
+                                            <div className="input-grid-2 animate-slide-up">
+                                                <div className="form-group">
+                                                    <label>Latitude (Manual)</label>
+                                                    <input
+                                                        type="number"
+                                                        step="any"
+                                                        className="beast-input"
+                                                        placeholder="e.g. 23.4567"
+                                                        value={parcel.coordinates?.latitude?.[0] !== undefined ? parcel.coordinates.latitude[0] : ''}
+                                                        onChange={(e) => {
+                                                            const newLat = [...(parcel.coordinates?.latitude || [])]
+                                                            newLat[0] = e.target.value
+                                                            handleParcelChange(parcel.id, 'coordinates', { ...parcel.coordinates, latitude: newLat })
+                                                        }}
+                                                    />
+                                                </div>
+                                                <div className="form-group">
+                                                    <label>Longitude (Manual)</label>
+                                                    <input
+                                                        type="number"
+                                                        step="any"
+                                                        className="beast-input"
+                                                        placeholder="e.g. 85.3456"
+                                                        value={parcel.coordinates?.longitude?.[0] !== undefined ? parcel.coordinates.longitude[0] : ''}
+                                                        onChange={(e) => {
+                                                            const newLon = [...(parcel.coordinates?.longitude || [])]
+                                                            newLon[0] = e.target.value
+                                                            handleParcelChange(parcel.id, 'coordinates', { ...parcel.coordinates, longitude: newLon })
+                                                        }}
+                                                    />
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {parcel.inputMethod === 'gps' && (
+                                            <button type="button" className="glass capture-gps-btn animate-slide-up" onClick={() => captureGPS(parcel.id)} disabled={capturingGps === parcel.id}>
+                                                {capturingGps === parcel.id ? '🛰️ Capturing...' : `📍 Capture GPS Point (${parcel.coordinates.latitude.length} pts)`}
+                                            </button>
+                                        )}
+
+                                        {parcel.inputMethod === 'kml' && (
+                                            <div className="animate-slide-up" style={{ marginTop: '10px', padding: '12px', backgroundColor: 'rgba(100, 255, 218, 0.03)', borderRadius: '10px', border: '1px dashed rgba(100, 255, 218, 0.3)' }}>
+                                                <p style={{ color: '#64ffda', fontSize: '0.8rem', fontWeight: '600', marginBottom: '8px' }}>📂 Upload KML File</p>
+                                                <p style={{ color: 'var(--text-secondary)', fontSize: '0.7rem', marginBottom: '10px', fontStyle: 'italic' }}>
+                                                    Upload a .kml file — coordinates will be auto-extracted and shown on the map.
+                                                </p>
+                                                <input
+                                                    type="file"
+                                                    accept=".kml,application/vnd.google-earth.kml+xml"
+                                                    className="beast-input"
+                                                    onChange={(e) => {
+                                                        const file = e.target.files[0]
+                                                        if (file) {
+                                                            if (file.size > 50 * 1024) {
+                                                                alert(`⚠️ KML file too large! Maximum allowed size is 50KB. Your file: ${(file.size / 1024).toFixed(1)}KB`);
+                                                                e.target.value = '';
+                                                                return;
+                                                            }
+                                                            parseKMLFile(file, parcel.id)
+                                                        }
+                                                    }}
+                                                />
+                                                {parcel.kmlPreview && (
+                                                    <p style={{ color: '#64ffda', fontSize: '0.75rem', marginTop: '8px' }}>
+                                                        ✅ KML: {typeof parcel.kmlPreview === 'string' ? parcel.kmlPreview : 'Uploaded'} — {parcel.coordinates.latitude.length} pts
+                                                    </p>
+                                                )}
+                                            </div>
+                                        )}
 
                                         <div className="document-upload-section" style={{ marginTop: '20px', padding: '15px', backgroundColor: 'rgba(100, 255, 218, 0.05)', borderRadius: '12px', border: '1px solid rgba(100, 255, 218, 0.1)' }}>
                                             <h6 style={{ color: '#64ffda', marginBottom: '15px', fontSize: '1rem' }}>Parcel Documents</h6>
@@ -1108,38 +1164,6 @@ const LandParcelForm = () => {
                                             </div>
                                         </div>
 
-                                        <button type="button" className="glass capture-gps-btn" onClick={() => captureGPS(parcel.id)} disabled={capturingGps === parcel.id}>
-                                            {capturingGps === parcel.id ? '🛰️ Capturing...' : `📍 Capture GPS Point (${parcel.coordinates.latitude.length} pts)`}
-                                        </button>
-
-                                        {/* KML Upload Section */}
-                                        <div style={{ marginTop: '10px', padding: '12px', backgroundColor: 'rgba(100, 255, 218, 0.03)', borderRadius: '10px', border: '1px dashed rgba(100, 255, 218, 0.3)' }}>
-                                            <p style={{ color: '#64ffda', fontSize: '0.8rem', fontWeight: '600', marginBottom: '8px' }}>📂 Upload KML File (Optional)</p>
-                                            <p style={{ color: 'var(--text-secondary)', fontSize: '0.7rem', marginBottom: '10px', fontStyle: 'italic' }}>
-                                                Upload a .kml file — coordinates will be auto-extracted and shown on the map.
-                                            </p>
-                                            <input
-                                                type="file"
-                                                accept=".kml,application/vnd.google-earth.kml+xml"
-                                                className="beast-input"
-                                                onChange={(e) => {
-                                                    const file = e.target.files[0]
-                                                    if (file) {
-                                                        // KML Size Restriction (50KB)
-                                                        if (file.size > 50 * 1024) {
-                                                            alert(`⚠️ KML file too large! Maximum allowed size is 50KB. Your file: ${(file.size / 1024).toFixed(1)}KB`);
-                                                            e.target.value = '';
-                                                            return;
-                                                        }
-                                                        parseKMLFile(file, parcel.id)
-                                                    }
-                                                }}
-                                            />
-                                            {parcel.kmlPreview && (
-                                                <p style={{ color: '#64ffda', fontSize: '0.75rem', marginTop: '8px' }}>
-                                                    ✅ KML: {typeof parcel.kmlPreview === 'string' ? parcel.kmlPreview : 'Uploaded'} — {parcel.coordinates.latitude.length} pts
-                                                </p>
-                                            )}
                                         </div>
                                     </div>
                                 </div>
