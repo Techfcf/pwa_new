@@ -1030,7 +1030,6 @@ const LandParcelForm = () => {
                                                 <label>Plot No.</label>
                                                 <input className="beast-input" placeholder="456" value={parcel.plotNum} onChange={(e) => handleParcelChange(parcel.id, 'plotNum', e.target.value)} />
                                             </div>
-                                            </div>
                                         </div>
 
                                         <div className="form-group" style={{ marginTop: '20px' }}>
@@ -1162,8 +1161,6 @@ const LandParcelForm = () => {
                                                     </div>
                                                 )}
                                             </div>
-                                        </div>
-
                                         </div>
                                     </div>
                                 </div>
