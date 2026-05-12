@@ -48,8 +48,7 @@ export const addToQueue = async (formData) => {
                         ...p,
                         farmerPhoto: await fileToBase64(p.farmerPhoto),
                         aadharCard: await fileToBase64(p.aadharCard),
-                        agreement: await fileToBase64(p.agreement),
-                        kmlFile: await fileToBase64(p.kmlFile)
+                        agreement: await fileToBase64(p.agreement)
                     })));
                 } else if (fileValue instanceof File || fileValue instanceof Blob) {
                     processedData.files[key] = await fileToBase64(fileValue)
@@ -116,12 +115,10 @@ export const syncPendingSubmissions = async () => {
                             const farmerPhoto = base64ToFile(p.farmerPhoto);
                             const aadharCard = base64ToFile(p.aadharCard);
                             const agreement = base64ToFile(p.agreement);
-                            const kmlFile = base64ToFile(p.kmlFile);
 
                             if (farmerPhoto) formData.append(`photo_${index}`, farmerPhoto, `farmer_${index}.jpg`);
                             if (aadharCard) formData.append(`aadharCard_${index}`, aadharCard, `aadhar_${index}.jpg`);
                             if (agreement) formData.append(`agreement_${index}`, agreement, `agreement_${index}.jpg`);
-                            if (kmlFile) formData.append(`kmlFile_${index}`, kmlFile, `kml_${index}.kml`);
                         });
                     }
 

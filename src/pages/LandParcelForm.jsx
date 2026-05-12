@@ -718,7 +718,7 @@ const LandParcelForm = () => {
                 },
                 files: {
                     // Store parcel documents in an array structure
-                    parcelDocuments: landParcels.map((p, index) => ({ id: p.id, index, farmerPhoto: p.farmerPhoto, aadharCard: p.aadharCard, agreement: p.agreement, kmlFile: p.kmlFile }))
+                    parcelDocuments: landParcels.map((p, index) => ({ id: p.id, index, farmerPhoto: p.farmerPhoto, aadharCard: p.aadharCard, agreement: p.agreement }))
                 }
             }
 
@@ -752,7 +752,7 @@ const LandParcelForm = () => {
             if (parcel.farmerPhoto) submitData.append(`photo_${index}`, parcel.farmerPhoto)
             if (parcel.aadharCard) submitData.append(`aadharCard_${index}`, parcel.aadharCard)
             if (parcel.agreement) submitData.append(`agreement_${index}`, parcel.agreement)
-            if (parcel.kmlFile) submitData.append(`kmlFile_${index}`, parcel.kmlFile)
+            // KML file is no longer sent to backend to optimize speed (only coordinates are sent)
         })
 
         try {
