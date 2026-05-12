@@ -1165,8 +1165,8 @@ const LandParcelForm = () => {
                                                     onChange={(e) => {
                                                         const file = e.target.files[0]
                                                         if (file) {
-                                                            if (file.size > 50 * 1024) {
-                                                                alert(`⚠️ KML file too large! Maximum allowed size is 50KB. Your file: ${(file.size / 1024).toFixed(1)}KB`);
+                                                            if (file.size > 5 * 1024 * 1024) {
+                                                                alert(`⚠️ KML file too large! Maximum allowed size is 5MB. Your file: ${(file.size / (1024 * 1024)).toFixed(2)}MB`);
                                                                 e.target.value = '';
                                                                 return;
                                                             }
