@@ -102,52 +102,126 @@ const SHRISTI_LOCATIONS = [
     { state: "Odisha", district: "Dhenkanal", block: "Odapada", gp: "Gundichapada", village: "Tangiripada" },
 ]
 
+
+// ─── SOOVA Locations (FCF051) ──────────────────────────────────────────────
+export const SOOVA_LOCATIONS = [
+    { state: "Odisha", district: "Mayurbhanj", block: "Bangiriposi", gp: "Nischinta", village: "Sasdapal" },
+    { state: "Odisha", district: "Mayurbhanj", block: "Bangiriposi", gp: "Kusumbandh", village: "Hijili" },
+    { state: "Odisha", district: "Mayurbhanj", block: "Bangiriposi", gp: "Nafri", village: "Uania" },
+    { state: "Odisha", district: "Mayurbhanj", block: "Bangiriposi", gp: "Nischinta", village: "Nischinta" },
+    { state: "Odisha", district: "Mayurbhanj", block: "Bangiriposi", gp: "Chandanpur", village: "Nuagan" },
+    { state: "Odisha", district: "Mayurbhanj", block: "Bangiriposi", gp: "Chandanpur", village: "Jogibandh" },
+    { state: "Odisha", district: "Mayurbhanj", block: "Bangiriposi", gp: "Dighi", village: "Baunsabudi" },
+    { state: "Odisha", district: "Mayurbhanj", block: "Bangiriposi", gp: "Bhuasuni", village: "Pandubadi" },
+    { state: "Odisha", district: "Mayurbhanj", block: "Bangiriposi", gp: "Badgan", village: "Kantasola" },
+    { state: "Odisha", district: "Mayurbhanj", block: "Bangiriposi", gp: "Badgan", village: "Badagan" },
+    { state: "Odisha", district: "Mayurbhanj", block: "Bangiriposi", gp: "Bhuasuni", village: "Bhuasuni" },
+    { state: "Odisha", district: "Mayurbhanj", block: "Kuliana", gp: "Nodhona", village: "Kothabila" },
+    { state: "Odisha", district: "Mayurbhanj", block: "Kuliana", gp: "Kuabuda", village: "Bhangabandh" },
+    { state: "Odisha", district: "Mayurbhanj", block: "Kuliana", gp: "Keutinimari", village: "Phuljhara" },
+    { state: "Odisha", district: "Mayurbhanj", block: "Samakhunta", gp: "Kalapathra", village: "Alubani" },
+    { state: "Odisha", district: "Mayurbhanj", block: "Samakhunta", gp: "Bhaluki", village: "Ambadali" },
+    { state: "Odisha", district: "Mayurbhanj", block: "Samakhunta", gp: "Kalapathra", village: "Kitadihi" },
+    { state: "Odisha", district: "Mayurbhanj", block: "Samakhunta", gp: "Kendua", village: "Rangibhol" },
+    { state: "Odisha", district: "Mayurbhanj", block: "Samakhunta", gp: "Kendua", village: "Saratchandrapur" },
+    { state: "Odisha", district: "Mayurbhanj", block: "Samakhunta", gp: "Rangamatia", village: "Badasole" },
+    { state: "Odisha", district: "Mayurbhanj", block: "Samakhunta", gp: "Kendua", village: "Kendua" },
+    { state: "Odisha", district: "Mayurbhanj", block: "Samakhunta", gp: "Bhaluki", village: "Asanabani" },
+    { state: "Odisha", district: "Mayurbhanj", block: "Samakhunta", gp: "Rangamatia", village: "Sanasole" },
+    { state: "Odisha", district: "Mayurbhanj", block: "Samakhunta", gp: "Kendua", village: "Karamghutu" },
+    { state: "Odisha", district: "Mayurbhanj", block: "Samakhunta", gp: "Kalapathra", village: "Jhiliribani" },
+    { state: "Odisha", district: "Mayurbhanj", block: "Samakhunta", gp: "Kendua", village: "Kedujhari" },
+    { state: "Odisha", district: "Mayurbhanj", block: "Samakhunta", gp: "Kendua", village: "Besarpani" },
+    { state: "Odisha", district: "Mayurbhanj", block: "Samakhunta", gp: "Kochilaghati", village: "Godipakhari" },
+    { state: "Odisha", district: "Mayurbhanj", block: "Samakhunta", gp: "Balidhia", village: "Danamara" },
+    { state: "Odisha", district: "Mayurbhanj", block: "Samakhunta", gp: "Kalapathra", village: "Hijalagadia" },
+    { state: "Odisha", district: "Mayurbhanj", block: "Samakhunta", gp: "Shyamakhunta", village: "Jyabilla" },
+    { state: "Odisha", district: "Mayurbhanj", block: "Moroda", gp: "Chiktamatia", village: "Chiktamatia" },
+    { state: "Odisha", district: "Mayurbhanj", block: "Moroda", gp: "Chiktamatia", village: "Bhagchatar" },
+    { state: "Odisha", district: "Mayurbhanj", block: "Moroda", gp: "Chikitamata", village: "Mjana" },
+    { state: "Odisha", district: "Mayurbhanj", block: "Moroda", gp: "Durgapur", village: "Bhalukchua" },
+    { state: "Odisha", district: "Mayurbhanj", block: "Moroda", gp: "Barakanda", village: "Jamugadia" }
+]
+
 // ─── Helpers ───────────────────────────────────────────────────────────────
 
 function unique(arr) {
     return [...new Set(arr)].sort()
 }
 
-/** States for FCF048 */
-export function getShristiStates() {
-    return unique(SHRISTI_LOCATIONS.map(r => r.state)).map(s => ({ id: s, name: s }))
+function getLocationsList(projectCode) {
+    if (projectCode === 'FCF051') {
+        return SOOVA_LOCATIONS
+    }
+    return SHRISTI_LOCATIONS
+}
+
+/** Check if this is a static-data project */
+export function isStaticProject(projectCode) {
+    return projectCode === 'FCF048' || projectCode === 'FCF051'
+}
+
+/** States for a static project */
+export function getStaticStates(projectCode) {
+    const list = getLocationsList(projectCode)
+    return unique(list.map(r => r.state)).map(s => ({ id: s, name: s }))
 }
 
 /** Districts for a given state */
-export function getShristiDistricts(state) {
+export function getStaticDistricts(state, projectCode) {
+    const list = getLocationsList(projectCode)
     return unique(
-        SHRISTI_LOCATIONS.filter(r => r.state === state).map(r => r.district)
+        list.filter(r => r.state === state).map(r => r.district)
     ).map(d => ({ id: d, name: d }))
 }
 
 /** Blocks for a given district */
-export function getShristiBlocks(district) {
+export function getStaticBlocks(district, projectCode) {
+    const list = getLocationsList(projectCode)
     return unique(
-        SHRISTI_LOCATIONS.filter(r => r.district === district).map(r => r.block)
+        list.filter(r => r.district === district).map(r => r.block)
     ).map(b => ({ id: b, name: b }))
 }
 
 /** Gram Panchayats for a given block */
-export function getShristiPanchayats(block) {
+export function getStaticPanchayats(block, projectCode) {
+    const list = getLocationsList(projectCode)
     return unique(
-        SHRISTI_LOCATIONS
+        list
             .filter(r => r.block === block && r.gp)
             .map(r => r.gp)
     ).map(g => ({ id: g, name: g }))
 }
 
 /** Villages for a given block (optionally filtered by GP) */
-export function getShristiVillages(block, gramPanchayat) {
+export function getStaticVillages(block, gramPanchayat, projectCode) {
+    const list = getLocationsList(projectCode)
     return unique(
-        SHRISTI_LOCATIONS
+        list
             .filter(r => r.block === block && (!gramPanchayat || r.gp === gramPanchayat))
             .map(r => r.village)
     ).map(v => ({ id: v, name: v }))
 }
 
-/** Check if this is Shristi project */
+// ─── Backward compatibility exports for Shristi ────────────────────────────
+export function getShristiStates() {
+    return getStaticStates('FCF048')
+}
+export function getShristiDistricts(state) {
+    return getStaticDistricts(state, 'FCF048')
+}
+export function getShristiBlocks(district) {
+    return getStaticBlocks(district, 'FCF048')
+}
+export function getShristiPanchayats(block) {
+    return getStaticPanchayats(block, 'FCF048')
+}
+export function getShristiVillages(block, gramPanchayat) {
+    return getStaticVillages(block, gramPanchayat, 'FCF048')
+}
 export function isShristiProject(projectCode) {
     return projectCode === 'FCF048'
 }
 
 export default SHRISTI_LOCATIONS
+
