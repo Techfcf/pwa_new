@@ -142,15 +142,27 @@ export const syncPendingSubmissions = async () => {
                     if (reconstructedFiles.groupPhoto) {
                         formData.append('groupPhoto', reconstructedFiles.groupPhoto, 'meeting_photo.jpg')
                     }
+                    // Training Module Files
+                    if (reconstructedFiles.participantRegister) {
+                        formData.append('participantRegister', reconstructedFiles.participantRegister, 'participant_register.jpg')
+                    }
+                    if (reconstructedFiles.trainingPhoto) {
+                        formData.append('trainingPhoto', reconstructedFiles.trainingPhoto, 'training_photo.jpg')
+                    }
+                    if (reconstructedFiles.gpsPhoto) {
+                        formData.append('gpsPhoto', reconstructedFiles.gpsPhoto, 'gps_photo.jpg')
+                    }
                 }
 
+                const isTraining = submission.moduleType === 'training'
                 // Identify if it's Module 3 (Presence of landParcels field)
-                const isModule3 = submission.formData && submission.formData.landParcels;
+                const isModule3 = !isTraining && submission.formData && submission.formData.landParcels;
 
-                // Identify Update Mode (Mod 3: editMode/farmerId, Mod 1: isEdit/meetingId)
+                // Identify Update Mode (Mod 3: editMode/farmerId, Mod 1: isEdit/meetingId, Training: isEdit/trainingId)
                 const isMod3Update = submission.editMode && submission.farmerId;
-                const isMod1Update = submission.isEdit && submission.meetingId;
-                const isUpdate = isMod3Update || isMod1Update;
+                const isMod1Update = !isTraining && submission.isEdit && submission.meetingId;
+                const isTrainingUpdate = isTraining && submission.isEdit && submission.trainingId;
+                const isUpdate = isMod3Update || isMod1Update || isTrainingUpdate;
 
                 // Attempt to submit with timeout
                 let response;
@@ -160,6 +172,11 @@ export const syncPendingSubmissions = async () => {
                 } else if (isMod1Update) {
                     console.log(`🔄 Syncing Module 1 UPDATE for meeting ${submission.meetingId}...`)
                     response = await api.updateMeeting(submission.meetingId, formData, { timeout: 30000 })
+                } else if (isTrainingUpdate) {
+                    console.log(`🔄 Syncing Training UPDATE for record ${submission.trainingId}...`)
+                    response = await api.updateTraining(submission.trainingId, formData, { timeout: 30000 })
+                } else if (isTraining) {
+                    response = await api.submitTraining(formData, { timeout: 30000 })
                 } else {
                     response = isModule3
                         ? await api.submitLandParcel(formData, { timeout: 30000 })
@@ -170,7 +187,8 @@ export const syncPendingSubmissions = async () => {
                     // Remove from queue on success
                     await deletePendingSubmission(submission.id)
                     synced++
-                    console.log(`✅ Synced ${isUpdate ? 'UPDATE' : (isModule3 ? 'Module 3' : 'Module 1')} submission ${submission.id}`)
+                    const moduleLabel = isTraining ? 'Training' : isModule3 ? 'Module 3' : 'Module 1'
+                    console.log(`✅ Synced ${isUpdate ? 'UPDATE' : moduleLabel} submission ${submission.id}`)
                 } else {
                     console.warn(`⚠️ Backend rejected submission ${submission.id}:`, response.data.message)
                     await updateSubmissionStatus(submission.id, 'failed')

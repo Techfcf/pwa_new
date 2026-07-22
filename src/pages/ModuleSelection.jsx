@@ -35,6 +35,15 @@ const ModuleSelection = () => {
             icon: '📉',
             path: '/monitoring/dashboard',
             color: '#ffab40'
+        },
+        {
+            id: 'module4',
+            title: 'Training Module',
+            subtitle: 'Module 4',
+            description: 'Record training sessions, participants, and capacity building activities.',
+            icon: '📚',
+            path: '/training/dashboard',
+            color: '#b388ff'
         }
     ]
 

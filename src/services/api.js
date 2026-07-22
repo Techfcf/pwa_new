@@ -251,7 +251,60 @@ const api = {
     getVillages: (blockId, projectCode, gramPanchayat) =>
         apiInstance.get(`/locations/villages/${blockId}`, { params: { projectCode, gramPanchayat } }),
 
-    login: (email, password) => apiInstance.post('/auth/login', { email, password })
+    login: (email, password) => apiInstance.post('/auth/login', { email, password }),
+
+    // --- TRAINING MODULE APIs ---
+    getTrainingProjects: async (userEmail) => {
+        const res = await apiInstance.get('/projects')
+        if (res.data.success && userEmail) {
+            await cacheData(`projects_training_${userEmail}`, res.data.projects)
+        }
+        return res
+    },
+    submitTraining: (formData, config = {}) => {
+        return apiInstance.post('/submit-training', formData, {
+            ...config,
+            headers: {
+                ...config.headers,
+                'Content-Type': 'multipart/form-data'
+            }
+        })
+    },
+    updateTraining: (id, formData, config = {}) => {
+        return apiInstance.put(`/training/${id}`, formData, {
+            ...config,
+            headers: {
+                ...config.headers,
+                'Content-Type': 'multipart/form-data'
+            }
+        })
+    },
+    getTrainingRecords: async (submittedBy = '') => {
+        try {
+            const res = await apiInstance.get(`/training${submittedBy ? `?submittedBy=${submittedBy}` : ''}`)
+            if (res.data.success) {
+                await cacheData(`history_training_${submittedBy}`, res.data.trainings)
+            }
+            return res
+        } catch (error) {
+            const cached = await getCachedData(`history_training_${submittedBy}`)
+            if (cached) return { data: { success: true, trainings: cached, offline: true } }
+            throw error
+        }
+    },
+    getTrainingById: async (id) => {
+        try {
+            const res = await apiInstance.get(`/training/${id}`)
+            if (res.data.success) {
+                await cacheData(`training_${id}`, res.data.training)
+            }
+            return res
+        } catch (error) {
+            const cached = await getCachedData(`training_${id}`)
+            if (cached) return { data: { success: true, training: cached, offline: true } }
+            throw error
+        }
+    }
 }
 
 export default api
