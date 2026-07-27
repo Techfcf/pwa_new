@@ -594,14 +594,14 @@ const TrainingForm = () => {
                             </select>
                         </div>
 
-                        /*<div style={{ marginBottom: '20px' }}>
+                        <div style={{ marginBottom: '20px' }}>
                             <label style={{ color: errors.practical_session_conducted ? '#ff6b6b' : 'inherit' }}>Practical Session Conducted</label>
                             <select className="beast-input" name="practical_session_conducted" value={formData.practical_session_conducted} onChange={handleChange}>
                                 <option value="">Select</option>
                                 <option value="Yes">Yes</option>
                                 <option value="No">No</option>
                             </select>
-                        </div>*/
+                        </div>
 
                         <div style={{ marginBottom: '25px', padding: '15px', background: 'rgba(255,255,255,0.03)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)' }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
@@ -619,13 +619,13 @@ const TrainingForm = () => {
                             </div>
                         </div>
 
-                        /*<div style={{ marginBottom: '20px' }}>
+                        <div style={{ marginBottom: '20px' }}>
                             <label>GPS Photo (Optional geo-tag photo)</label>
                             <input type="file" className="beast-input" name="gpsPhoto" accept="image/jpeg,image/png" onChange={handleFileChange} />
                             {previews.gpsPhoto && !previews.gpsPhoto.includes('flaticon') && (
                                 <img src={previews.gpsPhoto} alt="GPS" style={{ width: '120px', height: '120px', objectFit: 'cover', marginTop: '10px', borderRadius: '8px' }} />
                             )}
-                        </div>*/
+                        </div>
 
                         <div style={{ display: 'flex', gap: '10px' }}>
                             <button className="glass" style={{ flex: 1, padding: '12px', color: 'white', cursor: 'pointer' }} onClick={() => setStep(2)}>Back</button>
@@ -643,10 +643,10 @@ const TrainingForm = () => {
                             <input type="file" className="beast-input" name="participantRegister" accept="image/jpeg,image/png,application/pdf" onChange={handleFileChange} />
                         </div>
 
-                        /8<div style={{ marginBottom: '20px' }}>
+                        <div style={{ marginBottom: '20px' }}>
                             <label style={{ color: errors.attendanceSheet ? '#ff6b6b' : 'inherit' }}>Attendance Sheet {isEdit && '(Leave blank to keep current)'}</label>
                             <input type="file" className="beast-input" name="attendanceSheet" accept="image/jpeg,image/png,application/pdf" onChange={handleFileChange} />
-                        </div>*/
+                        </div>
 
                         <div style={{ marginBottom: '20px' }}>
                             <label style={{ color: errors.trainingPhoto ? '#ff6b6b' : 'inherit' }}>Training Photo {isEdit && '(Leave blank to keep current)'}</label>
