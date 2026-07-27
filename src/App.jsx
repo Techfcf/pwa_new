@@ -14,6 +14,7 @@ import MonitoringSurveyForm from './pages/MonitoringSurveyForm'
 import TrainingDashboard from './pages/TrainingDashboard'
 import TrainingForm from './pages/TrainingForm'
 import TrainingHistory from './pages/TrainingHistory'
+import GeoPhotoPage from './pages/GeoPhotoPage'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { preCacheAllLocationData, isLocationDataCached } from './utils/preCacheLocations'
 import { syncPendingSubmissions } from './utils/offlineQueue'
@@ -210,6 +211,16 @@ function App() {
                         element={
                             <ProtectedRoute>
                                 <TrainingHistory />
+                            </ProtectedRoute>
+                        }
+                    />
+
+                    {/* GEO-TAGGED PHOTOS MODULE */}
+                    <Route
+                        path="/geo-photos"
+                        element={
+                            <ProtectedRoute>
+                                <GeoPhotoPage />
                             </ProtectedRoute>
                         }
                     />

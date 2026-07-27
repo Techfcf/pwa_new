@@ -44,6 +44,15 @@ const ModuleSelection = () => {
             icon: '📚',
             path: '/training/dashboard',
             color: '#b388ff'
+        },
+        {
+            id: 'module5',
+            title: 'Geo-Tagged Photos',
+            subtitle: 'Module 5',
+            description: 'View geo-tagged surveillance photos with location mapping for all projects.',
+            icon: '📸',
+            path: '/geo-photos',
+            color: '#38bdf8'
         }
     ]
 

@@ -87,13 +87,22 @@ const TrainingHistory = () => {
                                     </div>
                                 </div>
                             </div>
-                            <div style={{ marginTop: '15px', paddingTop: '10px', borderTop: '1px solid rgba(255,255,255,0.05)', display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                                <span style={{ fontSize: '0.7rem', background: 'rgba(179, 136, 255, 0.1)', color: '#b388ff', padding: '2px 8px', borderRadius: '4px' }}>
-                                    Total: {record.total_participants ?? 0}
-                                </span>
-                                <span style={{ fontSize: '0.7rem', background: 'rgba(179, 136, 255, 0.1)', color: '#64ffda', padding: '2px 8px', borderRadius: '4px' }}>
-                                    M: {record.male_participants ?? 0} / F: {record.female_participants ?? 0}
-                                </span>
+                            <div style={{ marginTop: '15px', paddingTop: '10px', borderTop: '1px solid rgba(255,255,255,0.05)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                                    <span style={{ fontSize: '0.7rem', background: 'rgba(179, 136, 255, 0.1)', color: '#b388ff', padding: '2px 8px', borderRadius: '4px' }}>
+                                        Total: {record.total_participants ?? 0}
+                                    </span>
+                                    <span style={{ fontSize: '0.7rem', background: 'rgba(179, 136, 255, 0.1)', color: '#64ffda', padding: '2px 8px', borderRadius: '4px' }}>
+                                        M: {record.male_participants ?? 0} / F: {record.female_participants ?? 0}
+                                    </span>
+                                </div>
+                                <button
+                                    className="glass"
+                                    style={{ padding: '6px 14px', fontSize: '0.75rem', color: '#b388ff', cursor: 'pointer', fontWeight: '600', border: '1px solid rgba(179,136,255,0.3)', borderRadius: '6px', whiteSpace: 'nowrap' }}
+                                    onClick={() => navigate(`/training/survey/${record.project_code}/edit/${record.id}`)}
+                                >
+                                    ✏️ EDIT
+                                </button>
                             </div>
                         </div>
                     ))

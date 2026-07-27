@@ -1,0 +1,435 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { Camera, MapPin, RefreshCw, Upload, CheckCircle, AlertCircle, RotateCcw, ArrowLeft } from 'lucide-react';
+import '../styles/geoPhoto.css';
+
+const API_ENDPOINTS = [
+    import.meta.env.VITE_GEO_PHOTO_API_URL || 'http://localhost:5000',
+    'http://localhost:8080',
+    'https://module1-survey-backend-13977221722.asia-south1.run.app'
+];
+const API_KEY = import.meta.env.VITE_GEO_PHOTO_API_KEY || 'AIzaSyDYMH6FgbM5lphawDk1vc_DNipWXX_ITOU';
+
+const PROJECT_OPTIONS = [
+    'Rangsang',
+    'Shristi',
+    'FIT climate (prasari)',
+    'SOOVA',
+    'Biwal',
+    'Green Intelligence',
+    'Gram vikas',
+    'African Bamboo',
+    'Xamahar'
+];
+
+const GeoPhotoPage = () => {
+    const navigate = useNavigate();
+    const { user, logout } = useAuth();
+
+    const [stream, setStream] = useState(null);
+    const [photoDataUrl, setPhotoDataUrl] = useState(null);
+    const [location, setLocation] = useState({ lat: null, lon: null, accuracy: null, address: '' });
+    const [locating, setLocating] = useState(false);
+    const [locationError, setLocationError] = useState(null);
+    const [projectName, setProjectName] = useState(PROJECT_OPTIONS[0]);
+    const [userName, setUserName] = useState(user?.email ? user.email.split('@')[0] : 'Field Agent');
+    const [remarks, setRemarks] = useState('');
+    const [submitting, setSubmitting] = useState(false);
+    const [submitSuccess, setSubmitSuccess] = useState(false);
+    const [submitError, setSubmitError] = useState(null);
+
+    const videoRef = useRef(null);
+    const canvasRef = useRef(null);
+    const fileInputRef = useRef(null);
+
+    useEffect(() => {
+        startCamera();
+        fetchGPSLocation();
+        return () => stopCamera();
+    }, []);
+
+    const startCamera = async () => {
+        try {
+            const mediaStream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
+                audio: false
+            });
+            setStream(mediaStream);
+            if (videoRef.current) {
+                videoRef.current.srcObject = mediaStream;
+            }
+        } catch (err) {
+            console.warn('Camera stream warning:', err.message);
+        }
+    };
+
+    const stopCamera = () => {
+        if (stream) {
+            stream.getTracks().forEach((track) => track.stop());
+            setStream(null);
+        }
+    };
+
+    const fetchGPSLocation = () => {
+        if (!navigator.geolocation) {
+            setLocationError('Geolocation is not supported by your browser.');
+            return;
+        }
+        setLocating(true);
+        setLocationError(null);
+
+        navigator.geolocation.getCurrentPosition(
+            async (position) => {
+                const lat = position.coords.latitude;
+                const lon = position.coords.longitude;
+                const accuracy = position.coords.accuracy;
+
+                let address = `Lat: ${lat.toFixed(6)}, Lon: ${lon.toFixed(6)}`;
+                try {
+                    const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`);
+                    const data = await res.json();
+                    if (data && data.display_name) {
+                        address = data.display_name;
+                    }
+                } catch (e) {
+                    console.warn('Reverse geocode fallback:', e);
+                }
+
+                setLocation({ lat, lon, accuracy, address });
+                setLocating(false);
+            },
+            (err) => {
+                console.error('GPS error:', err);
+                setLocationError(`GPS error: ${err.message}. Please enable location permissions.`);
+                setLocating(false);
+            },
+            { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+        );
+    };
+
+    const capturePhotoFromVideo = () => {
+        if (!videoRef.current || !canvasRef.current) return;
+        const video = videoRef.current;
+        const canvas = canvasRef.current;
+        canvas.width = video.videoWidth || 1280;
+        canvas.height = video.videoHeight || 720;
+        const ctx = canvas.getContext('2d');
+
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        applyWatermark(ctx, canvas.width, canvas.height);
+
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        setPhotoDataUrl(dataUrl);
+    };
+
+    const handleFileInput = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            const img = new Image();
+            img.onload = () => {
+                const canvas = canvasRef.current || document.createElement('canvas');
+                canvas.width = img.width;
+                canvas.height = img.height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0);
+                applyWatermark(ctx, canvas.width, canvas.height);
+
+                const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+                setPhotoDataUrl(dataUrl);
+            };
+            img.src = event.target.result;
+        };
+        reader.readAsDataURL(file);
+    };
+
+    const applyWatermark = (ctx, width, height) => {
+        const bannerHeight = Math.max(60, Math.floor(height * 0.12));
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+        ctx.fillRect(0, height - bannerHeight, width, bannerHeight);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `bold ${Math.max(14, Math.floor(height * 0.022))}px sans-serif`;
+
+        const timestamp = new Date().toLocaleString('en-IN');
+        const line1 = `📍 ${location.lat ? location.lat.toFixed(6) : 'N/A'}, ${location.lon ? location.lon.toFixed(6) : 'N/A'} | ${timestamp}`;
+        const line2 = `👤 ${userName} | 📁 Project: ${projectName}`;
+        const line3 = `🏠 ${location.address ? location.address.substring(0, 70) : 'GPS Tagged Photo'}`;
+
+        ctx.fillText(line1, 15, height - bannerHeight + 20);
+        ctx.fillText(line2, 15, height - bannerHeight + 38);
+        ctx.fillText(line3, 15, height - bannerHeight + 54);
+    };
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        if (!photoDataUrl) {
+            setSubmitError('Please capture or select a photo first.');
+            return;
+        }
+
+        setSubmitting(true);
+        setSubmitError(null);
+
+        try {
+            const blob = await (await fetch(photoDataUrl)).blob();
+            const formData = new FormData();
+            formData.append('photo', blob, `capture_${Date.now()}.jpg`);
+            formData.append('project_name', projectName);
+            formData.append('user_name', userName);
+            formData.append('lat', location.lat || '');
+            formData.append('lon', location.lon || '');
+            formData.append('location_name', location.address || 'Captured Location');
+            formData.append('remarks', remarks);
+
+            let lastError = null;
+            let uploaded = false;
+
+            for (const baseUrl of API_ENDPOINTS) {
+                try {
+                    const res = await fetch(`${baseUrl}/api/photos`, {
+                        method: 'POST',
+                        headers: {
+                            Authorization: `Bearer ${API_KEY}`,
+                            'x-api-key': API_KEY,
+                        },
+                        body: formData,
+                    });
+
+                    const data = await res.json();
+                    if (data.success) {
+                        uploaded = true;
+                        setSubmitSuccess(true);
+                        setTimeout(() => {
+                            resetForm();
+                            startCamera();
+                        }, 2000);
+                        break;
+                    } else {
+                        lastError = data.message || 'Failed to upload photo.';
+                    }
+                } catch (err) {
+                    lastError = err.message;
+                }
+            }
+
+            if (!uploaded) {
+                setSubmitError('Upload error: ' + lastError);
+            }
+        } catch (err) {
+            setSubmitError('Upload error: ' + err.message);
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const resetForm = () => {
+        setPhotoDataUrl(null);
+        setRemarks('');
+        setSubmitSuccess(false);
+        setSubmitError(null);
+    };
+
+    return (
+        <div className="app-container" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg-dark)' }}>
+            {/* Beast Header */}
+            <header className="header-beast animate-slide-up" style={{ flexShrink: 0, flexWrap: 'wrap', gap: '10px', marginBottom: '20px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <button
+                        onClick={() => navigate('/')}
+                        className="glass"
+                        style={{ padding: '8px 12px', color: 'var(--primary)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', border: '1px solid var(--primary)', borderRadius: '8px' }}
+                    >
+                        <ArrowLeft size={16} /> BACK
+                    </button>
+                    <div>
+                        <div className="logo-text" style={{ fontSize: '1.2rem' }}>📸 GEO-PHOTO CAPTURE</div>
+                        <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>Field Surveillance & GPS Location Tagging</p>
+                    </div>
+                </div>
+                <button
+                    onClick={logout}
+                    className="glass"
+                    style={{ padding: '6px 12px', color: '#ff6b6b', cursor: 'pointer', fontWeight: 'bold', fontSize: '0.75rem', whiteSpace: 'nowrap' }}
+                >
+                    LOGOUT
+                </button>
+            </header>
+
+            {/* Main Pure Capture Layout */}
+            <div style={{ flex: 1, maxWidth: '800px', width: '100%', margin: '0 auto', padding: '0 15px 30px 15px' }}>
+                <div className="beast-card animate-slide-up" style={{ padding: '24px', borderLeft: '4px solid #38bdf8' }}>
+                    
+                    {/* GPS Status Card */}
+                    <div className="geo-gps-info-card" style={{ marginBottom: '20px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                <MapPin size={20} style={{ color: location.lat ? '#00e676' : '#ffab40' }} />
+                                <span style={{ fontWeight: 'bold', color: '#ffffff', fontSize: '0.9rem' }}>GPS LOCATION STATUS</span>
+                            </div>
+                            <button
+                                type="button"
+                                className="geo-btn-refresh-gps"
+                                onClick={fetchGPSLocation}
+                                disabled={locating}
+                                style={{ color: '#38bdf8' }}
+                            >
+                                <RefreshCw size={14} className={locating ? 'spin' : ''} /> {locating ? 'Locating...' : 'Refresh GPS'}
+                            </button>
+                        </div>
+                        {location.lat ? (
+                            <div style={{ marginTop: '8px', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                                <p><strong style={{ color: '#ffffff' }}>Latitude:</strong> {location.lat.toFixed(6)} | <strong style={{ color: '#ffffff' }}>Longitude:</strong> {location.lon.toFixed(6)}</p>
+                                <p style={{ fontSize: '0.75rem', marginTop: '4px', color: '#94a3b8' }}>📍 {location.address}</p>
+                            </div>
+                        ) : (
+                            <p style={{ fontSize: '0.8rem', color: '#ffab40', marginTop: '6px' }}>
+                                {locating ? 'Fetching GPS position...' : locationError || 'Click Refresh GPS to fetch high accuracy location.'}
+                            </p>
+                        )}
+                    </div>
+
+                    {/* Camera / Photo Section */}
+                    <div style={{ marginBottom: '25px' }}>
+                        {!photoDataUrl ? (
+                            <div className="geo-video-container" style={{ height: '320px', borderRadius: '16px', border: '1px dashed rgba(255,255,255,0.2)' }}>
+                                {stream ? (
+                                    <video ref={videoRef} autoPlay playsInline muted className="geo-video-feed" />
+                                ) : (
+                                    <div className="geo-camera-placeholder">
+                                        <Camera size={56} style={{ color: '#38bdf8', opacity: 0.8 }} />
+                                        <p style={{ color: 'var(--text-secondary)', marginTop: '8px' }}>Live Camera Preview</p>
+                                    </div>
+                                )}
+                                <canvas ref={canvasRef} style={{ display: 'none' }} />
+
+                                <div className="geo-camera-actions" style={{ gap: '12px' }}>
+                                    {stream && (
+                                        <button type="button" className="geo-btn-snap" onClick={capturePhotoFromVideo} style={{ fontSize: '0.9rem', padding: '10px 20px' }}>
+                                            📸 Snap Geo Photo
+                                        </button>
+                                    )}
+                                    <button
+                                        type="button"
+                                        className="geo-btn-file-upload"
+                                        onClick={() => fileInputRef.current?.click()}
+                                    >
+                                        <Upload size={16} /> Select Photo File
+                                    </button>
+                                    <input
+                                        ref={fileInputRef}
+                                        type="file"
+                                        accept="image/*"
+                                        capture="environment"
+                                        style={{ display: 'none' }}
+                                        onChange={handleFileInput}
+                                    />
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="geo-photo-preview-container">
+                                <img src={photoDataUrl} alt="Geo Tagged Capture" className="geo-captured-preview" style={{ maxHeight: '350px' }} />
+                                <button
+                                    type="button"
+                                    className="geo-btn-retake"
+                                    onClick={() => { setPhotoDataUrl(null); startCamera(); }}
+                                    style={{ marginTop: '10px' }}
+                                >
+                                    <RotateCcw size={16} /> Retake Photo
+                                </button>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Metadata Form */}
+                    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                        <div>
+                            <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-secondary)', fontWeight: 'bold', marginBottom: '6px', textTransform: 'uppercase' }}>
+                                Project Name *
+                            </label>
+                            <select
+                                value={projectName}
+                                onChange={(e) => setProjectName(e.target.value)}
+                                className="geo-form-input"
+                                style={{ background: '#161b22', color: '#ffffff', border: '1px solid rgba(255,255,255,0.15)', height: '42px' }}
+                                required
+                            >
+                                {PROJECT_OPTIONS.map((p) => (
+                                    <option key={p} value={p}>{p}</option>
+                                ))}
+                            </select>
+                        </div>
+
+                        <div>
+                            <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-secondary)', fontWeight: 'bold', marginBottom: '6px', textTransform: 'uppercase' }}>
+                                Field Officer / CRP Name *
+                            </label>
+                            <input
+                                type="text"
+                                value={userName}
+                                onChange={(e) => setUserName(e.target.value)}
+                                className="geo-form-input"
+                                style={{ background: '#161b22', color: '#ffffff', border: '1px solid rgba(255,255,255,0.15)', height: '42px' }}
+                                placeholder="Enter your name"
+                                required
+                            />
+                        </div>
+
+                        <div>
+                            <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-secondary)', fontWeight: 'bold', marginBottom: '6px', textTransform: 'uppercase' }}>
+                                Field Remarks / Observations
+                            </label>
+                            <textarea
+                                value={remarks}
+                                onChange={(e) => setRemarks(e.target.value)}
+                                className="geo-form-textarea"
+                                style={{ background: '#161b22', color: '#ffffff', border: '1px solid rgba(255,255,255,0.15)' }}
+                                placeholder="Enter notes about land parcel, crop status, or surveillance comments..."
+                                rows={3}
+                            />
+                        </div>
+
+                        {submitError && (
+                            <div className="geo-submit-alert geo-alert-error">
+                                <AlertCircle size={18} />
+                                <span>{submitError}</span>
+                            </div>
+                        )}
+
+                        {submitSuccess && (
+                            <div className="geo-submit-alert geo-alert-success">
+                                <CheckCircle size={18} />
+                                <span>✅ Geo Photo uploaded successfully! Data is live on Module 1_3 Portal.</span>
+                            </div>
+                        )}
+
+                        <button
+                            type="submit"
+                            className="beast-btn-primary"
+                            disabled={submitting || !photoDataUrl}
+                            style={{
+                                marginTop: '10px',
+                                height: '48px',
+                                fontSize: '1rem',
+                                fontWeight: 'bold',
+                                background: photoDataUrl ? 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)' : '#334155',
+                                cursor: photoDataUrl ? 'pointer' : 'not-allowed',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: '8px'
+                            }}
+                        >
+                            {submitting ? 'UPLOADING TO PORTAL...' : '📸 SUBMIT GEO-TAGGED PHOTO'}
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+export default GeoPhotoPage;

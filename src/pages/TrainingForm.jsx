@@ -191,6 +191,85 @@ const TrainingForm = () => {
         loadFacilitators()
     }, [projectCode])
 
+    // Load existing training data in edit mode
+    useEffect(() => {
+        if (isEdit && id) {
+            const fetchDetails = async () => {
+                try {
+                    const response = await api.getTrainingById(id)
+                    if (response.data.success) {
+                        const t = response.data.training
+                        setFormData({
+                            project_code: t.project_code || projectCode,
+                            training_type: t.training_type || '',
+                            objectives_of_training: t.objectives_of_training || '',
+                            date_of_training: t.date_of_training ? t.date_of_training.split('T')[0] : '',
+                            organizing_agency: t.organizing_agency || '',
+                            trainer_name: t.trainer_name || '',
+                            crp_coordinator_name: t.crp_coordinator_name || '',
+                            total_participants: t.total_participants ?? '',
+                            male_participants: t.male_participants ?? '',
+                            female_participants: t.female_participants ?? '',
+                            demonstration_conducted: t.demonstration_conducted || '',
+                            practical_session_conducted: t.practical_session_conducted || '',
+                            state: t.state || '',
+                            district: t.district || '',
+                            block: t.block || '',
+                            gram_panchayat: t.gram_panchayat || '',
+                            village: t.village || '',
+                            latitude: t.latitude || '',
+                            longitude: t.longitude || ''
+                        })
+                        if (t.training_theme) {
+                            setSelectedThemes(t.training_theme.split(', ').map(s => s.trim()).filter(Boolean))
+                        }
+                    }
+                } catch (error) {
+                    console.error('Error fetching training details:', error)
+                } finally {
+                    setFetching(false)
+                }
+            }
+            fetchDetails()
+        }
+    }, [id, isEdit, projectCode])
+
+    // Re-hydration effects: map location names back to IDs for dropdowns
+    useEffect(() => {
+        if (isEdit && states.length > 0 && formData.state && !codes.state) {
+            const found = states.find(s => s.name === formData.state)
+            if (found) setCodes(prev => ({ ...prev, state: found.id }))
+        }
+    }, [isEdit, states, formData.state])
+
+    useEffect(() => {
+        if (isEdit && districts.length > 0 && formData.district && !codes.district) {
+            const found = districts.find(d => d.name === formData.district)
+            if (found) setCodes(prev => ({ ...prev, district: found.id }))
+        }
+    }, [isEdit, districts, formData.district])
+
+    useEffect(() => {
+        if (isEdit && blocks.length > 0 && formData.block && !codes.block) {
+            const found = blocks.find(b => b.name === formData.block)
+            if (found) setCodes(prev => ({ ...prev, block: found.id }))
+        }
+    }, [isEdit, blocks, formData.block])
+
+    useEffect(() => {
+        if (isEdit && panchayats.length > 0 && formData.gram_panchayat && !codes.panchayat) {
+            const found = panchayats.find(p => p.name === formData.gram_panchayat)
+            if (found) setCodes(prev => ({ ...prev, panchayat: found.id }))
+        }
+    }, [isEdit, panchayats, formData.gram_panchayat])
+
+    useEffect(() => {
+        if (isEdit && villages.length > 0 && formData.village && !codes.village) {
+            const found = villages.find(v => v.name === formData.village)
+            if (found) setCodes(prev => ({ ...prev, village: found.id }))
+        }
+    }, [isEdit, villages, formData.village])
+
     useEffect(() => {
         const handleOnline = () => setOnline(true)
         const handleOffline = () => setOnline(false)
@@ -226,7 +305,28 @@ const TrainingForm = () => {
 
     const handleChange = (e) => {
         const { name, value } = e.target
-        setFormData(prev => ({ ...prev, [name]: value }))
+        setFormData(prev => {
+            const updated = { ...prev, [name]: value }
+
+            // Auto-calculate the other gender field
+            if (name === 'male_participants') {
+                const total = parseInt(prev.total_participants) || 0
+                const male = parseInt(value) || 0
+                const auto = total - male
+                if (total > 0 && auto >= 0) updated.female_participants = String(auto)
+            } else if (name === 'female_participants') {
+                const total = parseInt(prev.total_participants) || 0
+                const female = parseInt(value) || 0
+                const auto = total - female
+                if (total > 0 && auto >= 0) updated.male_participants = String(auto)
+            } else if (name === 'total_participants') {
+                // When total changes, reset both gender fields
+                updated.male_participants = ''
+                updated.female_participants = ''
+            }
+
+            return updated
+        })
     }
 
     const toggleTheme = (theme) => {
@@ -294,11 +394,17 @@ const TrainingForm = () => {
         if (currentStep === 3) {
             if (!formData.total_participants && formData.total_participants !== 0) newErrors.total_participants = 'Required'
             if (!formData.demonstration_conducted) newErrors.demonstration_conducted = 'Required'
-            if (!formData.practical_session_conducted) newErrors.practical_session_conducted = 'Required'
+            // practical_session_conducted UI is disabled — skip validation
+            const total = parseInt(formData.total_participants) || 0
+            const male = parseInt(formData.male_participants) || 0
+            const female = parseInt(formData.female_participants) || 0
+            if (total > 0 && (male + female) !== total) {
+                newErrors.participants_sum = `Male (${male}) + Female (${female}) = ${male + female}, but Total is ${total}. They must match.`
+            }
         }
         if (currentStep === 4 && !isEdit) {
             if (!files.participantRegister) newErrors.participantRegister = 'Required'
-            if (!files.attendanceSheet) newErrors.attendanceSheet = 'Required'
+            // attendanceSheet UI is disabled — skip validation
             if (!files.trainingPhoto) newErrors.trainingPhoto = 'Required'
         }
         setErrors(newErrors)
@@ -343,7 +449,7 @@ const TrainingForm = () => {
             if (!online) {
                 const result = await addToQueue(queueData)
                 if (result.success) {
-                    syncPendingSubmissions().catch(() => {})
+                    syncPendingSubmissions().catch(() => { })
                     setSubmitted(true)
                     setTimeout(() => navigate('/training/dashboard'), 2000)
                 } else {
@@ -572,17 +678,47 @@ const TrainingForm = () => {
                         <div style={{ marginBottom: '20px' }}>
                             <label style={{ color: errors.total_participants ? '#ff6b6b' : 'inherit' }}>Total Participants</label>
                             <input type="number" className="beast-input" name="total_participants" value={formData.total_participants} onChange={handleChange} min="0" />
-                        </div>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', marginTop: '15px', marginBottom: '8px' }}>
+                                <div>
+                                    <label>Male Participants</label>
+                                    <input type="number" className="beast-input" name="male_participants" value={formData.male_participants} onChange={handleChange} min="0" />
+                                </div>
+                                <div>
+                                    <label>Female Participants</label>
+                                    <input type="number" className="beast-input" name="female_participants" value={formData.female_participants} onChange={handleChange} min="0" />
+                                </div>
+                            </div>
 
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px', marginBottom: '20px' }}>
-                            <div>
-                                <label>Male Participants</label>
-                                <input type="number" className="beast-input" name="male_participants" value={formData.male_participants} onChange={handleChange} min="0" />
-                            </div>
-                            <div>
-                                <label>Female Participants</label>
-                                <input type="number" className="beast-input" name="female_participants" value={formData.female_participants} onChange={handleChange} min="0" />
-                            </div>
+                            {/* Live sum indicator */}
+                            {(() => {
+                                const total = parseInt(formData.total_participants) || 0
+                                const male = parseInt(formData.male_participants) || 0
+                                const female = parseInt(formData.female_participants) || 0
+                                const sum = male + female
+                                const isMatch = total > 0 && sum === total
+                                const hasInput = male > 0 || female > 0
+                                if (!hasInput && !errors.participants_sum) return null
+                                return (
+                                    <div style={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '10px',
+                                        padding: '8px 12px',
+                                        borderRadius: '8px',
+                                        marginTop: '10px',
+                                        background: isMatch ? 'rgba(0,230,118,0.08)' : 'rgba(255,107,107,0.08)',
+                                        border: `1px solid ${isMatch ? 'rgba(0,230,118,0.3)' : 'rgba(255,107,107,0.3)'}`,
+                                        transition: 'all 0.3s ease'
+                                    }}>
+                                        <span style={{ fontSize: '1rem' }}>{isMatch ? '✅' : '⚠️'}</span>
+                                        <span style={{ fontSize: '0.82rem', color: isMatch ? '#00e676' : '#ff6b6b', fontWeight: '600' }}>
+                                            Male {male} + Female {female} = <strong>{sum}</strong>
+                                            {total > 0 && !isMatch && ` (Total is ${total} — must match)`}
+                                            {isMatch && ' ✓ Counts match!'}
+                                        </span>
+                                    </div>
+                                )
+                            })()}
                         </div>
 
                         <div style={{ marginBottom: '20px' }}>
@@ -594,14 +730,14 @@ const TrainingForm = () => {
                             </select>
                         </div>
 
-                        <div style={{ marginBottom: '20px' }}>
+                        {/*<div style={{ marginBottom: '20px' }}>
                             <label style={{ color: errors.practical_session_conducted ? '#ff6b6b' : 'inherit' }}>Practical Session Conducted</label>
                             <select className="beast-input" name="practical_session_conducted" value={formData.practical_session_conducted} onChange={handleChange}>
                                 <option value="">Select</option>
                                 <option value="Yes">Yes</option>
                                 <option value="No">No</option>
                             </select>
-                        </div>
+                        </div>*/}
 
                         <div style={{ marginBottom: '25px', padding: '15px', background: 'rgba(255,255,255,0.03)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)' }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
@@ -619,13 +755,13 @@ const TrainingForm = () => {
                             </div>
                         </div>
 
-                        <div style={{ marginBottom: '20px' }}>
+                        {/*<div style={{ marginBottom: '20px' }}>
                             <label>GPS Photo (Optional geo-tag photo)</label>
                             <input type="file" className="beast-input" name="gpsPhoto" accept="image/jpeg,image/png" onChange={handleFileChange} />
                             {previews.gpsPhoto && !previews.gpsPhoto.includes('flaticon') && (
                                 <img src={previews.gpsPhoto} alt="GPS" style={{ width: '120px', height: '120px', objectFit: 'cover', marginTop: '10px', borderRadius: '8px' }} />
                             )}
-                        </div>
+                        </div>*/}
 
                         <div style={{ display: 'flex', gap: '10px' }}>
                             <button className="glass" style={{ flex: 1, padding: '12px', color: 'white', cursor: 'pointer' }} onClick={() => setStep(2)}>Back</button>
@@ -643,10 +779,10 @@ const TrainingForm = () => {
                             <input type="file" className="beast-input" name="participantRegister" accept="image/jpeg,image/png,application/pdf" onChange={handleFileChange} />
                         </div>
 
-                        <div style={{ marginBottom: '20px' }}>
+                        {/*<div style={{ marginBottom: '20px' }}>
                             <label style={{ color: errors.attendanceSheet ? '#ff6b6b' : 'inherit' }}>Attendance Sheet {isEdit && '(Leave blank to keep current)'}</label>
                             <input type="file" className="beast-input" name="attendanceSheet" accept="image/jpeg,image/png,application/pdf" onChange={handleFileChange} />
-                        </div>
+                        </div>*/}
 
                         <div style={{ marginBottom: '20px' }}>
                             <label style={{ color: errors.trainingPhoto ? '#ff6b6b' : 'inherit' }}>Training Photo {isEdit && '(Leave blank to keep current)'}</label>
