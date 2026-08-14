@@ -99,7 +99,10 @@ const LandParcelForm = () => {
         plotSize: '',
         plantationYear: '',
         species: '',
-        density: ''
+        density: '',
+
+        // IP Name
+        ipName: ''
     })
 
     const [landParcels, setLandParcels] = useState([
@@ -118,6 +121,8 @@ const LandParcelForm = () => {
             aadharCardPreview: null,
             agreement: null,
             agreementPreview: null,
+            landCoverDocument: null,
+            landCoverDocumentPreview: null,
             kmlFile: null,
             kmlPreview: null,
             inputMethod: 'manual', // Default method
@@ -430,6 +435,8 @@ const LandParcelForm = () => {
             aadharCardPreview: null,
             agreement: null,
             agreementPreview: null,
+            landCoverDocument: null,
+            landCoverDocumentPreview: null,
             kmlFile: null,
             kmlPreview: null,
             inputMethod: 'manual'
@@ -590,6 +597,8 @@ const LandParcelForm = () => {
             aadharCardPreview: null,
             agreement: null,
             agreementPreview: null,
+            landCoverDocument: null,
+            landCoverDocumentPreview: null,
             kmlFile: null,
             kmlPreview: null,
             inputMethod: 'manual',
@@ -713,12 +722,12 @@ const LandParcelForm = () => {
                 farmerId: farmerId,
                 formData: {
                     ...formData,
-                    landParcels: JSON.stringify(landParcels.map(({ farmerPhoto, farmerPhotoPreview, aadharCard, aadharCardPreview, agreement, agreementPreview, ...rest }) => rest)),
+                    landParcels: JSON.stringify(landParcels.map(({ farmerPhoto, farmerPhotoPreview, aadharCard, aadharCardPreview, agreement, agreementPreview, landCoverDocument, landCoverDocumentPreview, ...rest }) => rest)),
                     submittedBy: user?.email || 'unknown'
                 },
                 files: {
                     // Store parcel documents in an array structure
-                    parcelDocuments: landParcels.map((p, index) => ({ id: p.id, index, farmerPhoto: p.farmerPhoto, aadharCard: p.aadharCard, agreement: p.agreement }))
+                    parcelDocuments: landParcels.map((p, index) => ({ id: p.id, index, farmerPhoto: p.farmerPhoto, aadharCard: p.aadharCard, agreement: p.agreement, landCoverDocument: p.landCoverDocument }))
                 }
             }
 
@@ -744,7 +753,7 @@ const LandParcelForm = () => {
         Object.keys(formData).forEach(key => submitData.append(key, formData[key]))
 
         // Append Land Parcels as JSON string (excluding File objects)
-        const cleanLandParcels = landParcels.map(({ farmerPhoto, farmerPhotoPreview, aadharCard, aadharCardPreview, agreement, agreementPreview, ...rest }) => rest);
+        const cleanLandParcels = landParcels.map(({ farmerPhoto, farmerPhotoPreview, aadharCard, aadharCardPreview, agreement, agreementPreview, landCoverDocument, landCoverDocumentPreview, ...rest }) => rest);
         submitData.append('landParcels', JSON.stringify(cleanLandParcels))
 
         // Append Parcel Documents
@@ -752,6 +761,7 @@ const LandParcelForm = () => {
             if (parcel.farmerPhoto) submitData.append(`photo_${index}`, parcel.farmerPhoto)
             if (parcel.aadharCard) submitData.append(`aadharCard_${index}`, parcel.aadharCard)
             if (parcel.agreement) submitData.append(`agreement_${index}`, parcel.agreement)
+            if (parcel.landCoverDocument) submitData.append(`landCoverDocument_${index}`, parcel.landCoverDocument)
             // KML file is no longer sent to backend to optimize speed (only coordinates are sent)
         })
 
@@ -858,6 +868,23 @@ const LandParcelForm = () => {
                                     {errors.farmerName}
                                 </div>
                             )}
+                        </div>
+
+                        {/* IP Name Dropdown */}
+                        <div className="form-group" style={{ marginBottom: '20px' }}>
+                            <label style={{ color: '#64ffda', fontWeight: 'bold' }}>IP Name</label>
+                            <select
+                                className="beast-input"
+                                name="ipName"
+                                value={formData.ipName}
+                                onChange={handleChange}
+                                style={{ border: '1px solid rgba(100,255,218,0.4)' }}
+                            >
+                                <option value="">-- Select IP Name --</option>
+                                <option value="SSSF">SSSF</option>
+                                <option value="TDF">TDF</option>
+                                <option value="Other">Other</option>
+                            </select>
                         </div>
 
 
@@ -1224,6 +1251,20 @@ const LandParcelForm = () => {
                                                     <div className="file-preview-container" onClick={() => { setPreviewUrl(convertGCSUrl(parcel.agreementPreview)); setPreviewTitle('Signed Agreement'); setIsPreviewOpen(true); }} style={{ marginTop: '10px' }}>
                                                         <div className="secure-image-container">
                                                             {parcel.agreement?.type?.includes('pdf') || (typeof parcel.agreementPreview === 'string' && parcel.agreementPreview.includes('flaticon.com')) ? (<div className="pdf-preview-box"><span style={{ fontSize: '2rem' }}>📄</span><span>View Agreement PDF</span></div>) : (<img src={convertGCSUrl(parcel.agreementPreview)} alt="Preview" className="file-preview-img" onDragStart={(e) => e.preventDefault()} />)}
+                                                        </div>
+                                                        <div className="preview-overlay">👁️ View Securely</div>
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            {/* Land Cover Document */}
+                                            <div className="form-group" style={{ marginTop: '15px', marginBottom: '0' }}>
+                                                <label style={{ color: '#64ffda' }}>🗺️ Land Cover Document <span style={{ color: 'rgba(100,255,218,0.6)', fontSize: '0.8rem' }}>(Optional)</span></label>
+                                                <input type="file" accept="image/*,.pdf" onChange={(e) => handleParcelFileChange(parcel.id, 'landCoverDocument', e)} className="beast-input" />
+                                                {parcel.landCoverDocumentPreview && (
+                                                    <div className="file-preview-container" onClick={() => { setPreviewUrl(convertGCSUrl(parcel.landCoverDocumentPreview)); setPreviewTitle('Land Cover Document'); setIsPreviewOpen(true); }} style={{ marginTop: '10px' }}>
+                                                        <div className="secure-image-container">
+                                                            {parcel.landCoverDocument?.type?.includes('pdf') || (typeof parcel.landCoverDocumentPreview === 'string' && parcel.landCoverDocumentPreview.includes('flaticon.com')) ? (<div className="pdf-preview-box"><span style={{ fontSize: '2rem' }}>📄</span><span>View Land Cover PDF</span></div>) : (<img src={convertGCSUrl(parcel.landCoverDocumentPreview)} alt="Preview" className="file-preview-img" onDragStart={(e) => e.preventDefault()} />)}
                                                         </div>
                                                         <div className="preview-overlay">👁️ View Securely</div>
                                                     </div>
