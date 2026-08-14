@@ -557,6 +557,7 @@ const LandParcelForm = () => {
         if (!parcel.farmerPhoto && !parcel.farmerPhotoPreview) { alert("⚠️ Farmer Photo is required for parcel."); return false; }
         if (!parcel.aadharCard && !parcel.aadharCardPreview) { alert("⚠️ Aadhar Card is required for parcel."); return false; }
         if (!parcel.agreement && !parcel.agreementPreview) { alert("⚠️ Signed Agreement is required for parcel."); return false; }
+        if (!parcel.landCoverDocument && !parcel.landCoverDocumentPreview) { alert("⚠️ Land Cover Document is required for parcel."); return false; }
         return true
     }
 
@@ -1259,7 +1260,7 @@ const LandParcelForm = () => {
 
                                             {/* Land Cover Document */}
                                             <div className="form-group" style={{ marginTop: '15px', marginBottom: '0' }}>
-                                                <label style={{ color: '#64ffda' }}>🗺️ Land Cover Document <span style={{ color: 'rgba(100,255,218,0.6)', fontSize: '0.8rem' }}>(Optional)</span></label>
+                                                <label style={{ color: '#64ffda' }}>🗺️ Land Cover Document <span style={{ color: '#ff4d4f' }}>* (Required)</span></label>
                                                 <input type="file" accept="image/*,.pdf" onChange={(e) => handleParcelFileChange(parcel.id, 'landCoverDocument', e)} className="beast-input" />
                                                 {parcel.landCoverDocumentPreview && (
                                                     <div className="file-preview-container" onClick={() => { setPreviewUrl(convertGCSUrl(parcel.landCoverDocumentPreview)); setPreviewTitle('Land Cover Document'); setIsPreviewOpen(true); }} style={{ marginTop: '10px' }}>
