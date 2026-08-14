@@ -176,7 +176,8 @@ const LandParcelForm = () => {
                             plotSize: f.plantation_details?.plot_size_ha || f.plantationDetails?.plotSizeHa || '',
                             plantationYear: f.plantation_details?.plantation_year || f.plantationDetails?.plantationYear || '',
                             species: f.plantation_details?.species || '',
-                            density: f.plantation_details?.density || ''
+                            density: f.plantation_details?.density || '',
+                            ipName: f.ip_name || f.ipName || ''
                         }))
 
                         // Set Codes for Location Dropdowns
@@ -209,6 +210,16 @@ const LandParcelForm = () => {
                                 } catch (e) {
                                     console.error("Coordinate parse error:", e);
                                 }
+                                // Determine land cover document preview (GCS path → signed URL or direct URL)
+                                const landCoverPath = p.land_cover_document_path || p.landCoverDoc || null;
+                                let landCoverPreview = null;
+                                if (landCoverPath) {
+                                    // If it's already a full https URL, use directly; otherwise treat as GCS path
+                                    landCoverPreview = landCoverPath.startsWith('http')
+                                        ? landCoverPath
+                                        : `https://storage.googleapis.com/onboarding_tools_data/${landCoverPath}`;
+                                }
+
                                 return {
                                     id: p.id || Date.now() + Math.random(),
                                     parcelName: p.parcel_name || p.parcelName || '',
@@ -220,6 +231,8 @@ const LandParcelForm = () => {
                                     aadharCardPreview: p.aadharCard || p.aadhar_path || null,
                                     agreementPreview: p.agreement || p.agreement_path || null,
                                     kmlPreview: p.kml_path || null,
+                                    landCoverDocumentPreview: landCoverPreview,
+                                    landCoverDocumentPath: p.land_cover_document_path_raw || p.land_cover_document_path || p.landCoverDoc || null,
                                     // Store raw paths for re-submission without signing issues
                                     farmerPhotoPath: p.photo_path_raw || null,
                                     aadharCardPath: p.aadhar_path_raw || null,
@@ -230,6 +243,7 @@ const LandParcelForm = () => {
                                     farmerPhoto: null,
                                     aadharCard: null,
                                     agreement: null,
+                                    landCoverDocument: null,
                                     kmlFile: null
                                 }
                             })
