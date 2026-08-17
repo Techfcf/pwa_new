@@ -12,6 +12,7 @@ import 'leaflet/dist/leaflet.css'
 import '../styles/LandParcelForm.css'
 import { convertGCSUrl } from '../utils/urlHelper'
 
+
 // Fix for Leaflet default icon issue in React
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
