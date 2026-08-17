@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext'
 import { Link, useNavigate } from 'react-router-dom'
 import api from '../services/api'
 
+
 const TrainingDashboard = () => {
     const { user, logout } = useAuth()
     const navigate = useNavigate()
