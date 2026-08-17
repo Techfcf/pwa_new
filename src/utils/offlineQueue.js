@@ -6,6 +6,7 @@ import {
     updateSubmissionStatus
 } from './indexedDB'
 
+
 // Check if online
 export const isOnline = () => navigator.onLine
 
