@@ -898,6 +898,7 @@ const LandParcelForm = () => {
                             >
                                 <option value="">-- Select IP Name --</option>
                                 <option value="shristi">Shristi</option>
+                                <option value="Soova">Soova</option>
                                 <option value="SSSF">SSSF</option>
                                 <option value="TDF">TDF</option>
                                 <option value="Other">Other</option>
