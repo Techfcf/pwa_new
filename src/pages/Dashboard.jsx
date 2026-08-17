@@ -27,9 +27,18 @@ const Dashboard = () => {
                 const projRes = await api.getProjects(user.email)
                 let data = projRes.data.projects || []
 
-                // Defense in depth: Final client-side filter for CRPs
-                if (user.role === 'crp' && user.project_code) {
-                    data = data.filter(p => p.project_code === user.project_code)
+                // Role-based filtering: admins see all, others see only assigned projects
+                if (user.role !== 'admin') {
+                    const userProjectIds = user.project_ids   // e.g. [1, 2, 3]
+                    const userProjectCodes = user.project_codes || (user.project_code ? [user.project_code] : [])
+
+                    if (Array.isArray(userProjectIds) && userProjectIds.length > 0) {
+                        data = data.filter(p => userProjectIds.includes(p.id) || userProjectCodes.includes(p.project_code))
+                    } else if (userProjectCodes.length > 0) {
+                        data = data.filter(p => userProjectCodes.includes(p.project_code))
+                    } else {
+                        data = [] // No project assigned
+                    }
                 }
 
                 setProjects(data)

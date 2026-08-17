@@ -13,7 +13,22 @@ const MonitoringDashboard = () => {
         const fetchData = async () => {
             try {
                 const projRes = await api.getMonitoringProjects()
-                const data = projRes.data.projects || []
+                let data = projRes.data.projects || []
+
+                // Role-based filtering: admins see all, others see only assigned projects
+                if (user && user.role !== 'admin') {
+                    const userProjectIds = user.project_ids
+                    const userProjectCodes = user.project_codes || (user.project_code ? [user.project_code] : [])
+
+                    if (Array.isArray(userProjectIds) && userProjectIds.length > 0) {
+                        data = data.filter(p => userProjectIds.includes(p.id) || userProjectCodes.includes(p.project_code))
+                    } else if (userProjectCodes.length > 0) {
+                        data = data.filter(p => userProjectCodes.includes(p.project_code))
+                    } else {
+                        data = []
+                    }
+                }
+
                 setProjects(data)
             } catch (error) {
                 console.error('Failed to fetch data:', error)
@@ -22,7 +37,7 @@ const MonitoringDashboard = () => {
             }
         }
         fetchData()
-    }, [])
+    }, [user])
 
     return (
         <div className="app-container">
