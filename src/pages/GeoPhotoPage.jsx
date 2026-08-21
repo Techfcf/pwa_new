@@ -7,7 +7,7 @@ import '../styles/geoPhoto.css';
 const API_ENDPOINTS = [
     import.meta.env.VITE_GEO_PHOTO_API_URL || 'https://module1-survey-backend-git-13977221722.asia-south2.run.app',
     'https://module1-survey-backend-git-13977221722.asia-south2.run.app',
-    'https://module1-survey-backend-git-13977221722.asia-south2.run.app'
+    'https://module1-survey-backend-13977221722.asia-south1.run.app'
 ];
 const API_KEY = import.meta.env.VITE_GEO_PHOTO_API_KEY || 'AIzaSyDYMH6FgbM5lphawDk1vc_DNipWXX_ITOU';
 
@@ -147,22 +147,59 @@ const GeoPhotoPage = () => {
     };
 
     const applyWatermark = (ctx, width, height) => {
-        const bannerHeight = Math.max(60, Math.floor(height * 0.12));
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+        // Dynamic font: scale with width so it looks good on all phone resolutions
+        const fontSize = Math.max(16, Math.round(width * 0.028));
+        const lineHeight = fontSize + 8;
+        const padding = 12;
+
+        // Build lines
+        const timestamp = new Date().toLocaleString('en-IN');
+        const coordLine = `GPS: ${location.lat ? location.lat.toFixed(6) : 'N/A'}, ${location.lon ? location.lon.toFixed(6) : 'N/A'}`;
+        const timeLine = `Date: ${timestamp}`;
+        const userLine = `Officer: ${userName}  |  Project: ${projectName}`;
+
+        // Address: wrap if too long (split at 55 chars per line)
+        const address = location.address || 'GPS Tagged Photo';
+        const addrLines = [];
+        let remaining = address;
+        while (remaining.length > 0) {
+            if (remaining.length <= 58) {
+                addrLines.push(remaining);
+                break;
+            }
+            let cutAt = remaining.lastIndexOf(' ', 58);
+            if (cutAt < 20) cutAt = 58;
+            addrLines.push(remaining.substring(0, cutAt));
+            remaining = remaining.substring(cutAt).trim();
+            if (addrLines.length >= 2) break; // max 2 address lines
+        }
+
+        const allLines = [coordLine, timeLine, userLine, ...addrLines];
+        const totalLines = allLines.length;
+        const bannerHeight = padding * 2 + totalLines * lineHeight + 4;
+
+        // Dark semi-transparent banner at bottom
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
         ctx.fillRect(0, height - bannerHeight, width, bannerHeight);
 
+        // Left accent bar
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(0, height - bannerHeight, 5, bannerHeight);
+
+        // White text
         ctx.fillStyle = '#ffffff';
-        ctx.font = `bold ${Math.max(14, Math.floor(height * 0.022))}px sans-serif`;
+        ctx.font = `bold ${fontSize}px Arial, sans-serif`;
+        ctx.textBaseline = 'top';
 
-        const timestamp = new Date().toLocaleString('en-IN');
-        const line1 = `📍 ${location.lat ? location.lat.toFixed(6) : 'N/A'}, ${location.lon ? location.lon.toFixed(6) : 'N/A'} | ${timestamp}`;
-        const line2 = `👤 ${userName} | 📁 Project: ${projectName}`;
-        const line3 = `🏠 ${location.address ? location.address.substring(0, 70) : 'GPS Tagged Photo'}`;
-
-        ctx.fillText(line1, 15, height - bannerHeight + 20);
-        ctx.fillText(line2, 15, height - bannerHeight + 38);
-        ctx.fillText(line3, 15, height - bannerHeight + 54);
+        // Draw each line
+        allLines.forEach((line, i) => {
+            const y = height - bannerHeight + padding + i * lineHeight;
+            // Coord & time lines: use accent color label
+            ctx.fillStyle = i === 0 ? '#7dd3fc' : i === 1 ? '#a3e635' : '#ffffff';
+            ctx.fillText(line, 14, y, width - 20);
+        });
     };
+
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -203,6 +240,8 @@ const GeoPhotoPage = () => {
                     if (data.success) {
                         uploaded = true;
                         setSubmitSuccess(true);
+                        // ✅ Auto-save to phone gallery after successful DB upload
+                        await downloadPhotoToGallery(photoDataUrl);
                         setTimeout(() => {
                             resetForm();
                             startCamera();
@@ -226,12 +265,51 @@ const GeoPhotoPage = () => {
         }
     };
 
+    const downloadPhotoToGallery = async (dataUrl) => {
+        const filename = `GeoPhoto_${projectName.replace(/\s+/g, '_')}_${new Date().toISOString().replace(/[:.]/g, '-').substring(0, 19)}.jpg`;
+
+        try {
+            // Convert dataUrl to Blob
+            const response = await fetch(dataUrl);
+            const blob = await response.blob();
+
+            // ✅ Try Web Share API first (iOS Safari + Android Chrome)
+            if (navigator.share && navigator.canShare) {
+                const file = new File([blob], filename, { type: 'image/jpeg' });
+                const shareData = { files: [file], title: 'Geo Tagged Photo', text: `Geo Photo - ${projectName}` };
+                if (navigator.canShare(shareData)) {
+                    await navigator.share(shareData);
+                    return; // Success via Web Share
+                }
+            }
+
+            // ✅ Fallback: anchor download (Android Chrome / Desktop)
+            const blobUrl = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = blobUrl;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
+
+        } catch (err) {
+            console.warn('Gallery save fallback:', err);
+            // Last resort: open in new tab so user can long-press save
+            const w = window.open();
+            if (w) {
+                w.document.write(`<img src="${dataUrl}" style="max-width:100%" /><p style="font-family:sans-serif;text-align:center;color:#666">Long-press image to save to gallery</p>`);
+            }
+        }
+    };
+
     const resetForm = () => {
         setPhotoDataUrl(null);
         setRemarks('');
         setSubmitSuccess(false);
         setSubmitError(null);
     };
+
 
     return (
         <div className="app-container" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg-dark)' }}>
@@ -262,7 +340,7 @@ const GeoPhotoPage = () => {
             {/* Main Pure Capture Layout */}
             <div style={{ flex: 1, maxWidth: '800px', width: '100%', margin: '0 auto', padding: '0 15px 30px 15px' }}>
                 <div className="beast-card animate-slide-up" style={{ padding: '24px', borderLeft: '4px solid #38bdf8' }}>
-                    
+
                     {/* GPS Status Card */}
                     <div className="geo-gps-info-card" style={{ marginBottom: '20px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -332,14 +410,34 @@ const GeoPhotoPage = () => {
                         ) : (
                             <div className="geo-photo-preview-container">
                                 <img src={photoDataUrl} alt="Geo Tagged Capture" className="geo-captured-preview" style={{ maxHeight: '350px' }} />
-                                <button
-                                    type="button"
-                                    className="geo-btn-retake"
-                                    onClick={() => { setPhotoDataUrl(null); startCamera(); }}
-                                    style={{ marginTop: '10px' }}
-                                >
-                                    <RotateCcw size={16} /> Retake Photo
-                                </button>
+                                <div style={{ display: 'flex', gap: '10px', marginTop: '10px', flexWrap: 'wrap', justifyContent: 'center' }}>
+                                    <button
+                                        type="button"
+                                        className="geo-btn-retake"
+                                        onClick={() => { setPhotoDataUrl(null); startCamera(); }}
+                                    >
+                                        <RotateCcw size={16} /> Retake Photo
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => downloadPhotoToGallery(photoDataUrl)}
+                                        style={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '6px',
+                                            padding: '8px 16px',
+                                            borderRadius: '8px',
+                                            border: '1px solid #22c55e',
+                                            background: 'rgba(34,197,94,0.12)',
+                                            color: '#22c55e',
+                                            fontWeight: 'bold',
+                                            fontSize: '0.85rem',
+                                            cursor: 'pointer'
+                                        }}
+                                    >
+                                        📥 Save to Gallery
+                                    </button>
+                                </div>
                             </div>
                         )}
                     </div>
@@ -402,7 +500,7 @@ const GeoPhotoPage = () => {
                         {submitSuccess && (
                             <div className="geo-submit-alert geo-alert-success">
                                 <CheckCircle size={18} />
-                                <span>✅ Geo Photo uploaded successfully! Data is live on Module 1_3 Portal.</span>
+                                <span>✅ Geo Photo uploaded to Portal & saved to your Gallery!</span>
                             </div>
                         )}
 
