@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Camera, MapPin, RefreshCw, Upload, CheckCircle, AlertCircle, RotateCcw, ArrowLeft } from 'lucide-react';
+import api from '../services/api';
+import { getCachedData, cacheData } from '../utils/indexedDB';
 import '../styles/geoPhoto.css';
 
 const API_ENDPOINTS = [
@@ -10,18 +12,6 @@ const API_ENDPOINTS = [
     'https://module1-survey-backend-13977221722.asia-south1.run.app'
 ];
 const API_KEY = import.meta.env.VITE_GEO_PHOTO_API_KEY || 'AIzaSyDYMH6FgbM5lphawDk1vc_DNipWXX_ITOU';
-
-const PROJECT_OPTIONS = [
-    'Rangsang',
-    'Shristi',
-    'FIT climate (prasari)',
-    'SOOVA',
-    'Biwal',
-    'Green Intelligence',
-    'Gram vikas',
-    'African Bamboo',
-    'Xamahar'
-];
 
 const GeoPhotoPage = () => {
     const navigate = useNavigate();
@@ -32,7 +22,9 @@ const GeoPhotoPage = () => {
     const [location, setLocation] = useState({ lat: null, lon: null, accuracy: null, address: '' });
     const [locating, setLocating] = useState(false);
     const [locationError, setLocationError] = useState(null);
-    const [projectName, setProjectName] = useState(PROJECT_OPTIONS[0]);
+    const [projects, setProjects] = useState([]);
+    const [loadingProjects, setLoadingProjects] = useState(true);
+    const [projectName, setProjectName] = useState('');
     const [userName, setUserName] = useState(user?.email ? user.email.split('@')[0] : 'Field Agent');
     const [remarks, setRemarks] = useState('');
     const [submitting, setSubmitting] = useState(false);
@@ -48,6 +40,65 @@ const GeoPhotoPage = () => {
         fetchGPSLocation();
         return () => stopCamera();
     }, []);
+
+    useEffect(() => {
+        if (!user) return;
+
+        const fetchProjects = async () => {
+            const cacheKey = `projects_${user.email}`;
+
+            // Load from IndexedDB cache first
+            try {
+                const cachedProjects = await getCachedData(cacheKey);
+                if (cachedProjects && cachedProjects.length > 0) {
+                    setProjects(cachedProjects);
+                    const firstProjName = cachedProjects[0].project_name || cachedProjects[0].projects || cachedProjects[0].project_code || '';
+                    setProjectName(prev => prev || firstProjName);
+                    setLoadingProjects(false);
+                }
+            } catch (e) {
+                console.warn('Cache read error:', e);
+            }
+
+            try {
+                const projRes = await api.getProjects(user.email);
+                let data = projRes.data.projects || [];
+
+                // Role-based filtering: admins see all, others see only assigned projects
+                if (user.role !== 'admin') {
+                    const userProjectIds = user.project_ids;
+                    const userProjectCodes = user.project_codes || (user.project_code ? [user.project_code] : []);
+
+                    if (Array.isArray(userProjectIds) && userProjectIds.length > 0) {
+                        data = data.filter(p => userProjectIds.includes(p.id) || userProjectCodes.includes(p.project_code));
+                    } else if (userProjectCodes.length > 0) {
+                        data = data.filter(p => userProjectCodes.includes(p.project_code));
+                    } else {
+                        data = [];
+                    }
+                }
+
+                setProjects(data);
+                if (data.length > 0) {
+                    setProjectName(prev => {
+                        const exists = data.some(p => (p.project_name || p.projects || p.project_code) === prev);
+                        return exists ? prev : (data[0].project_name || data[0].projects || data[0].project_code);
+                    });
+                } else {
+                    setProjectName('');
+                }
+
+                // Update cache
+                await cacheData(cacheKey, data);
+            } catch (error) {
+                console.error('Failed to fetch projects for GeoPhoto:', error);
+            } finally {
+                setLoadingProjects(false);
+            }
+        };
+
+        fetchProjects();
+    }, [user]);
 
     const startCamera = async () => {
         try {
@@ -454,10 +505,22 @@ const GeoPhotoPage = () => {
                                 className="geo-form-input"
                                 style={{ background: '#161b22', color: '#ffffff', border: '1px solid rgba(255,255,255,0.15)', height: '42px' }}
                                 required
+                                disabled={loadingProjects || projects.length === 0}
                             >
-                                {PROJECT_OPTIONS.map((p) => (
-                                    <option key={p} value={p}>{p}</option>
-                                ))}
+                                {loadingProjects ? (
+                                    <option value="">Loading assigned projects...</option>
+                                ) : projects.length === 0 ? (
+                                    <option value="">No assigned projects found</option>
+                                ) : (
+                                    projects.map((p) => {
+                                        const name = p.project_name || p.projects || p.project_code;
+                                        return (
+                                            <option key={p.project_code || p.id || name} value={name}>
+                                                {name} {p.project_code ? `(${p.project_code})` : ''}
+                                            </option>
+                                        );
+                                    })
+                                )}
                             </select>
                         </div>
 
