@@ -7,9 +7,9 @@ import { getCachedData, cacheData } from '../utils/indexedDB';
 import '../styles/geoPhoto.css';
 
 const API_ENDPOINTS = [
-    import.meta.env.VITE_GEO_PHOTO_API_URL || 'https://module1-survey-backend-13977221722.asia-south1.run.app',
-    'https://module1-survey-backend-13977221722.asia-south1.run.app',
-    'https://module1-survey-backend-13977221722.asia-south1.run.app'
+    import.meta.env.VITE_GEO_PHOTO_API_URL || 'https://module1-survey-backend-git-13977221722.asia-south2.run.app',
+    'https://module1-survey-backend-git-13977221722.asia-south2.run.app',
+    'https://module1-survey-backend-git-13977221722.asia-south2.run.app'
 ];
 const API_KEY = import.meta.env.VITE_GEO_PHOTO_API_KEY || 'AIzaSyDYMH6FgbM5lphawDk1vc_DNipWXX_ITOU';
 
