@@ -12,7 +12,6 @@ import 'leaflet/dist/leaflet.css'
 import '../styles/LandParcelForm.css'
 import { convertGCSUrl } from '../utils/urlHelper'
 
-
 // Fix for Leaflet default icon issue in React
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -842,7 +841,7 @@ const LandParcelForm = () => {
                             </select>
                         </div>
 
-                        {formData.interventionAreaType === 'Existing' && (
+                        {formData.interventionAreaType && (
                             <div className="plantation-details-box animate-slide-up" style={{ marginBottom: '25px' }}>
                                 <h4 className="header-title-m3">Plantation Details</h4>
                                 <div className="input-grid-2">
@@ -897,8 +896,8 @@ const LandParcelForm = () => {
                                 style={{ border: '1px solid rgba(100,255,218,0.4)' }}
                             >
                                 <option value="">-- Select IP Name --</option>
-                                <option value="shristi">Shristi</option>
                                 <option value="Soova">Soova</option>
+                                <option value="shristi">Shristi</option>
                                 <option value="SSSF">SSSF</option>
                                 <option value="TDF">TDF</option>
                                 <option value="Other">Other</option>
@@ -1389,7 +1388,7 @@ const LandParcelForm = () => {
                                 </div>
                             </div>
 
-                            {formData.interventionAreaType === 'Existing' && (
+                            {(formData.plotSize || formData.plantationYear || formData.species || formData.density) && (
                                 <div className="preview-horizontal-container" style={{ marginTop: '10px', borderTop: '1px var(--glass-border) solid', paddingTop: '10px' }}>
                                     <div className="preview-item">
                                         <span className="preview-label">Plot Size</span>
