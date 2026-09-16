@@ -9,7 +9,7 @@ import '../styles/geoPhoto.css';
 const API_ENDPOINTS = [
     import.meta.env.VITE_GEO_PHOTO_API_URL || 'https://module1-survey-backend-git-13977221722.asia-south2.run.app',
     'https://module1-survey-backend-git-13977221722.asia-south2.run.app',
-    'https://module1-survey-backend-git-13977221722.asia-south2.run.app'
+    'https://module1-survey-backend-13977221722.asia-south1.run.app'
 ];
 const API_KEY = import.meta.env.VITE_GEO_PHOTO_API_KEY || 'AIzaSyDYMH6FgbM5lphawDk1vc_DNipWXX_ITOU';
 
@@ -34,6 +34,7 @@ const GeoPhotoPage = () => {
     const videoRef = useRef(null);
     const canvasRef = useRef(null);
     const fileInputRef = useRef(null);
+    const rawImageRef = useRef(null);
 
     useEffect(() => {
         startCamera();
@@ -159,6 +160,148 @@ const GeoPhotoPage = () => {
         );
     };
 
+    // Helper to wrap text cleanly within maxWidth on canvas
+    const wrapCanvasText = (ctx, text, maxWidth) => {
+        if (!text) return [];
+        const words = String(text).split(/\s+/);
+        const lines = [];
+        let currentLine = '';
+
+        for (let i = 0; i < words.length; i++) {
+            const word = words[i];
+            const testLine = currentLine ? `${currentLine} ${word}` : word;
+            const testWidth = ctx.measureText(testLine).width;
+
+            if (testWidth > maxWidth && currentLine) {
+                lines.push(currentLine);
+                currentLine = word;
+                while (ctx.measureText(currentLine).width > maxWidth && currentLine.length > 5) {
+                    let cut = Math.floor(currentLine.length * (maxWidth / ctx.measureText(currentLine).width));
+                    if (cut <= 0) cut = 1;
+                    lines.push(currentLine.substring(0, cut));
+                    currentLine = currentLine.substring(cut);
+                }
+            } else {
+                currentLine = testLine;
+            }
+        }
+        if (currentLine) {
+            lines.push(currentLine);
+        }
+        return lines;
+    };
+
+    const applyWatermark = (ctx, width, height, currentRemarks, currentProject, currentOfficer, currentLoc) => {
+        const remarksText = (currentRemarks !== undefined ? currentRemarks : remarks) || '';
+        const projectText = (currentProject !== undefined ? currentProject : projectName) || 'General';
+        const officerText = (currentOfficer !== undefined ? currentOfficer : userName) || 'Field Agent';
+        const locObj = currentLoc !== undefined ? currentLoc : location;
+
+        const isWide = width >= 540;
+        const fontSize = Math.max(13, Math.round(width * 0.024));
+        const lineHeight = fontSize + 7;
+        const padding = Math.max(10, Math.round(width * 0.016));
+
+        const timestamp = new Date().toLocaleString('en-IN');
+        const coordLine = `GPS: ${locObj.lat ? locObj.lat.toFixed(6) : 'N/A'}, ${locObj.lon ? locObj.lon.toFixed(6) : 'N/A'}`;
+        const timeLine = `Date: ${timestamp}`;
+        const userLine = `Officer: ${officerText}  |  Project: ${projectText}`;
+
+        ctx.font = `bold ${fontSize}px Arial, sans-serif`;
+
+        if (isWide) {
+            // 2-Column Split Layout:
+            // Left Column (Location, GPS, Date, Officer)
+            // Right Column (Field Remarks / Observations)
+            const leftWidth = Math.round(width * 0.58);
+            const rightX = leftWidth + padding;
+            const rightWidth = width - rightX - padding;
+
+            // Wrap address for left column
+            const address = locObj.address || 'GPS Tagged Location';
+            const addrLines = wrapCanvasText(ctx, address, leftWidth - padding * 2 - 10).slice(0, 3);
+            const leftLines = [coordLine, timeLine, userLine, ...addrLines];
+
+            // Wrap remarks for right column
+            const remarkLines = wrapCanvasText(ctx, remarksText.trim() || '(No remarks entered)', rightWidth - 5).slice(0, 6);
+
+            // Compute banner height dynamically from content lines
+            const maxContentLines = Math.max(leftLines.length, remarkLines.length + 1);
+            const bannerHeight = padding * 2 + maxContentLines * lineHeight + 6;
+            const bannerY = height - bannerHeight;
+
+            // 1. Dark semi-transparent background
+            ctx.fillStyle = 'rgba(8, 12, 22, 0.85)';
+            ctx.fillRect(0, bannerY, width, bannerHeight);
+
+            // 2. Cyan top accent line
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(0, bannerY, width, 2.5);
+
+            // 3. Left vertical accent bar
+            ctx.fillStyle = '#0284c7';
+            ctx.fillRect(0, bannerY, 5, bannerHeight);
+
+            // 4. Vertical dividing line separating Location (Left) and Remarks (Right)
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(leftWidth, bannerY + 6);
+            ctx.lineTo(leftWidth, height - 6);
+            ctx.stroke();
+
+            // 5. Render Left Column (Location & Metadata)
+            ctx.textBaseline = 'top';
+            leftLines.forEach((line, i) => {
+                const y = bannerY + padding + i * lineHeight;
+                if (i === 0) ctx.fillStyle = '#7dd3fc';       // Cyan for GPS
+                else if (i === 1) ctx.fillStyle = '#a3e635';  // Lime for Date
+                else if (i === 2) ctx.fillStyle = '#ffffff';  // White for Officer & Project
+                else ctx.fillStyle = '#cbd5e1';               // Light slate for Address
+                ctx.fillText(line, 14, y, leftWidth - 24);
+            });
+
+            // 6. Render Right Column (Remarks / Observations)
+            const rightStartY = bannerY + padding;
+            // Remark header with warm amber/gold color
+            ctx.fillStyle = '#fbbf24';
+            ctx.fillText('💬 REMARKS / OBSERVATION:', rightX, rightStartY, rightWidth);
+
+            // Remark content lines in crisp white (or dimmed if empty)
+            ctx.fillStyle = remarksText.trim() ? '#ffffff' : '#94a3b8';
+            remarkLines.forEach((line, i) => {
+                const y = rightStartY + (i + 1) * lineHeight;
+                ctx.fillText(line, rightX, y, rightWidth);
+            });
+        } else {
+            // Single column fallback for very narrow portrait photos
+            const address = locObj.address || 'GPS Tagged Location';
+            const addrLines = wrapCanvasText(ctx, address, width - padding * 2 - 20).slice(0, 2);
+            const remarkLines = wrapCanvasText(ctx, `Remark: ${remarksText.trim() || '-'}`, width - padding * 2 - 20).slice(0, 3);
+            const allLines = [coordLine, timeLine, userLine, ...addrLines, ...remarkLines];
+
+            const bannerHeight = padding * 2 + allLines.length * lineHeight + 4;
+            const bannerY = height - bannerHeight;
+
+            ctx.fillStyle = 'rgba(8, 12, 22, 0.85)';
+            ctx.fillRect(0, bannerY, width, bannerHeight);
+
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(0, bannerY, width, 2);
+            ctx.fillRect(0, bannerY, 5, bannerHeight);
+
+            ctx.textBaseline = 'top';
+            allLines.forEach((line, i) => {
+                const y = bannerY + padding + i * lineHeight;
+                if (i === 0) ctx.fillStyle = '#7dd3fc';
+                else if (i === 1) ctx.fillStyle = '#a3e635';
+                else if (i >= allLines.length - remarkLines.length) ctx.fillStyle = '#fbbf24';
+                else ctx.fillStyle = '#ffffff';
+                ctx.fillText(line, 14, y, width - 20);
+            });
+        }
+    };
+
     const capturePhotoFromVideo = () => {
         if (!videoRef.current || !canvasRef.current) return;
         const video = videoRef.current;
@@ -168,7 +311,15 @@ const GeoPhotoPage = () => {
         const ctx = canvas.getContext('2d');
 
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-        applyWatermark(ctx, canvas.width, canvas.height);
+
+        // Keep raw un-watermarked canvas so watermark can re-render live when remarks change
+        const rawCanvas = document.createElement('canvas');
+        rawCanvas.width = canvas.width;
+        rawCanvas.height = canvas.height;
+        rawCanvas.getContext('2d').drawImage(canvas, 0, 0);
+        rawImageRef.current = rawCanvas;
+
+        applyWatermark(ctx, canvas.width, canvas.height, remarks, projectName, userName, location);
 
         const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
         setPhotoDataUrl(dataUrl);
@@ -187,7 +338,15 @@ const GeoPhotoPage = () => {
                 canvas.height = img.height;
                 const ctx = canvas.getContext('2d');
                 ctx.drawImage(img, 0, 0);
-                applyWatermark(ctx, canvas.width, canvas.height);
+
+                // Keep raw un-watermarked copy
+                const rawCanvas = document.createElement('canvas');
+                rawCanvas.width = canvas.width;
+                rawCanvas.height = canvas.height;
+                rawCanvas.getContext('2d').drawImage(img, 0, 0);
+                rawImageRef.current = rawCanvas;
+
+                applyWatermark(ctx, canvas.width, canvas.height, remarks, projectName, userName, location);
 
                 const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
                 setPhotoDataUrl(dataUrl);
@@ -197,59 +356,19 @@ const GeoPhotoPage = () => {
         reader.readAsDataURL(file);
     };
 
-    const applyWatermark = (ctx, width, height) => {
-        // Dynamic font: scale with width so it looks good on all phone resolutions
-        const fontSize = Math.max(16, Math.round(width * 0.028));
-        const lineHeight = fontSize + 8;
-        const padding = 12;
-
-        // Build lines
-        const timestamp = new Date().toLocaleString('en-IN');
-        const coordLine = `GPS: ${location.lat ? location.lat.toFixed(6) : 'N/A'}, ${location.lon ? location.lon.toFixed(6) : 'N/A'}`;
-        const timeLine = `Date: ${timestamp}`;
-        const userLine = `Officer: ${userName}  |  Project: ${projectName}`;
-
-        // Address: wrap if too long (split at 55 chars per line)
-        const address = location.address || 'GPS Tagged Photo';
-        const addrLines = [];
-        let remaining = address;
-        while (remaining.length > 0) {
-            if (remaining.length <= 58) {
-                addrLines.push(remaining);
-                break;
-            }
-            let cutAt = remaining.lastIndexOf(' ', 58);
-            if (cutAt < 20) cutAt = 58;
-            addrLines.push(remaining.substring(0, cutAt));
-            remaining = remaining.substring(cutAt).trim();
-            if (addrLines.length >= 2) break; // max 2 address lines
-        }
-
-        const allLines = [coordLine, timeLine, userLine, ...addrLines];
-        const totalLines = allLines.length;
-        const bannerHeight = padding * 2 + totalLines * lineHeight + 4;
-
-        // Dark semi-transparent banner at bottom
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
-        ctx.fillRect(0, height - bannerHeight, width, bannerHeight);
-
-        // Left accent bar
-        ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(0, height - bannerHeight, 5, bannerHeight);
-
-        // White text
-        ctx.fillStyle = '#ffffff';
-        ctx.font = `bold ${fontSize}px Arial, sans-serif`;
-        ctx.textBaseline = 'top';
-
-        // Draw each line
-        allLines.forEach((line, i) => {
-            const y = height - bannerHeight + padding + i * lineHeight;
-            // Coord & time lines: use accent color label
-            ctx.fillStyle = i === 0 ? '#7dd3fc' : i === 1 ? '#a3e635' : '#ffffff';
-            ctx.fillText(line, 14, y, width - 20);
-        });
-    };
+    // Live update watermark on photo whenever remarks, project, officer, or location changes
+    useEffect(() => {
+        if (!rawImageRef.current || !canvasRef.current) return;
+        const rawCanvas = rawImageRef.current;
+        const canvas = canvasRef.current;
+        canvas.width = rawCanvas.width;
+        canvas.height = rawCanvas.height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(rawCanvas, 0, 0);
+        applyWatermark(ctx, canvas.width, canvas.height, remarks, projectName, userName, location);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        setPhotoDataUrl(dataUrl);
+    }, [remarks, projectName, userName, location]);
 
 
     const handleSubmit = async (e) => {
@@ -355,6 +474,7 @@ const GeoPhotoPage = () => {
     };
 
     const resetForm = () => {
+        rawImageRef.current = null;
         setPhotoDataUrl(null);
         setRemarks('');
         setSubmitSuccess(false);
@@ -461,11 +581,31 @@ const GeoPhotoPage = () => {
                         ) : (
                             <div className="geo-photo-preview-container">
                                 <img src={photoDataUrl} alt="Geo Tagged Capture" className="geo-captured-preview" style={{ maxHeight: '350px' }} />
-                                <div style={{ display: 'flex', gap: '10px', marginTop: '10px', flexWrap: 'wrap', justifyContent: 'center' }}>
+                                <div style={{
+                                    margin: '8px 0 10px 0',
+                                    padding: '6px 12px',
+                                    background: 'rgba(56, 189, 248, 0.08)',
+                                    borderRadius: '8px',
+                                    border: '1px solid rgba(56, 189, 248, 0.25)',
+                                    fontSize: '0.78rem',
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
+                                    flexWrap: 'wrap',
+                                    gap: '6px'
+                                }}>
+                                    <span style={{ color: '#94a3b8' }}>
+                                        📍 <strong>Left:</strong> Location & GPS
+                                    </span>
+                                    <span style={{ color: remarks ? '#fbbf24' : '#64748b', fontWeight: '600' }}>
+                                        💬 <strong>Right:</strong> {remarks ? `"${remarks.substring(0, 30)}${remarks.length > 30 ? '...' : ''}"` : '(Type observation below to stamp on photo)'}
+                                    </span>
+                                </div>
+                                <div style={{ display: 'flex', gap: '10px', marginTop: '6px', flexWrap: 'wrap', justifyContent: 'center' }}>
                                     <button
                                         type="button"
                                         className="geo-btn-retake"
-                                        onClick={() => { setPhotoDataUrl(null); startCamera(); }}
+                                        onClick={() => { rawImageRef.current = null; setPhotoDataUrl(null); startCamera(); }}
                                     >
                                         <RotateCcw size={16} /> Retake Photo
                                     </button>
