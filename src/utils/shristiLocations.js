@@ -1,3 +1,5 @@
+import { PRASARI_LOCATIONS } from './prasariLocations'
+
 /**
  * STATIC LOCATION DATA for Shristi Project (FCF048)
  * Embedded directly in the frontend bundle — works 100% offline.
@@ -153,12 +155,15 @@ function getLocationsList(projectCode) {
     if (projectCode === 'FCF051') {
         return SOOVA_LOCATIONS
     }
+    if (projectCode === 'FCF047') {
+        return PRASARI_LOCATIONS
+    }
     return SHRISTI_LOCATIONS
 }
 
 /** Check if this is a static-data project */
 export function isStaticProject(projectCode) {
-    return projectCode === 'FCF048' || projectCode === 'FCF051'
+    return projectCode === 'FCF048' || projectCode === 'FCF051' || projectCode === 'FCF047'
 }
 
 /** States for a static project */
