@@ -8,6 +8,19 @@ const TrainingHistory = () => {
     const { user } = useAuth()
     const [trainings, setTrainings] = useState([])
     const [loading, setLoading] = useState(true)
+    const [searchQuery, setSearchQuery] = useState('')
+
+    const filteredTrainings = trainings.filter(t => {
+        const q = searchQuery.toLowerCase()
+        return (
+            (t.training_type || '').toLowerCase().includes(q) ||
+            (t.training_theme || '').toLowerCase().includes(q) ||
+            (t.village || '').toLowerCase().includes(q) ||
+            (t.block || '').toLowerCase().includes(q) ||
+            (t.project_code || '').toLowerCase().includes(q) ||
+            (t.submitted_by || '').toLowerCase().includes(q)
+        )
+    })
 
     useEffect(() => {
         const fetchHistory = async () => {
@@ -48,9 +61,34 @@ const TrainingHistory = () => {
                 </button>
                 <div style={{ textAlign: 'right' }}>
                     <h3 className="logo-text" style={{ fontSize: '1.2rem' }}>TRAINING HISTORY</h3>
-                    <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>Training Module • {trainings.length} Records</p>
+                    <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>Training Module • {filteredTrainings.length} / {trainings.length} Records</p>
                 </div>
             </header>
+
+            {/* Search Bar */}
+            <div className="animate-slide-up" style={{ marginBottom: '15px', position: 'relative' }}>
+                <svg
+                    width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                    style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)', pointerEvents: 'none' }}
+                >
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input
+                    type="text"
+                    className="beast-input"
+                    placeholder="Search by topic, theme, village, block, project..."
+                    value={searchQuery}
+                    onChange={e => setSearchQuery(e.target.value)}
+                    style={{ paddingLeft: '40px', paddingRight: searchQuery ? '40px' : '14px' }}
+                />
+                {searchQuery && (
+                    <button
+                        onClick={() => setSearchQuery('')}
+                        style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '1.1rem', lineHeight: 1 }}
+                    >✕</button>
+                )}
+            </div>
 
             <div className="history-list">
                 {loading ? (
@@ -58,8 +96,8 @@ const TrainingHistory = () => {
                         <div className="loading-spinner"></div>
                         <p style={{ marginTop: '15px', color: 'var(--text-secondary)' }}>Loading History...</p>
                     </div>
-                ) : trainings.length > 0 ? (
-                    trainings.map((record, index) => (
+                ) : filteredTrainings.length > 0 ? (
+                    filteredTrainings.map((record, index) => (
                         <div
                             key={record.id}
                             className={`beast-card animate-slide-up stagger-${(index % 5) + 1}`}

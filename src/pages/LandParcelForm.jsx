@@ -102,7 +102,11 @@ const LandParcelForm = () => {
         density: '',
 
         // IP Name
-        ipName: ''
+        ipName: '',
+
+        // Irrigation Details
+        nearestWaterSource: '',
+        sourceOfIrrigation: ''
     })
 
     const [landParcels, setLandParcels] = useState([
@@ -114,8 +118,6 @@ const LandParcelForm = () => {
             areaInHectares: '',
             khataNum: '',
             plotNum: '',
-            nearestIrrigationSource: '',
-            waterSourceGeocoordinates: '',
             coordinates: { latitude: [], longitude: [] },
             farmerPhoto: null,
             farmerPhotoPreview: null,
@@ -179,7 +181,9 @@ const LandParcelForm = () => {
                             plantationYear: f.plantation_details?.plantation_year || f.plantationDetails?.plantationYear || '',
                             species: f.plantation_details?.species || '',
                             density: f.plantation_details?.density || '',
-                            ipName: f.ip_name || f.ipName || ''
+                            ipName: f.ip_name || f.ipName || '',
+                            nearestWaterSource: f.nearest_water_source || f.nearestWaterSource || f.nearest_irrigation_source || (f.landParcels?.[0]?.nearest_irrigation_source) || '',
+                            sourceOfIrrigation: f.source_of_irrigation || f.sourceOfIrrigation || f.what_is_the_source_of_irrigation_on_your_farm || (f.landParcels?.[0]?.source_of_irrigation) || ''
                         }))
 
                         // Set Codes for Location Dropdowns
@@ -228,8 +232,6 @@ const LandParcelForm = () => {
                                     areaInHectares: p.area_in_hectares || p.area_ha || p.total_area || p.area_in_acres || p.areaInAcres || '',
                                     khataNum: p.khata_num || p.khataNum || '',
                                     plotNum: p.plot_num || p.plotNum || '',
-                                    nearestIrrigationSource: p.nearest_irrigation_source || p.nearestIrrigationSource || '',
-                                    waterSourceGeocoordinates: p.water_source_geocoordinates || p.waterSourceGeocoordinates || '',
                                     coordinates: { latitude: latList, longitude: lngList },
                                     farmerPhotoPreview: p.farmerPhoto || p.photo_path || null,
                                     aadharCardPreview: p.aadharCard || p.aadhar_path || null,
@@ -446,8 +448,6 @@ const LandParcelForm = () => {
             areaInHectares: '',
             khataNum: '',
             plotNum: '',
-            nearestIrrigationSource: '',
-            waterSourceGeocoordinates: '',
             coordinates: { latitude: [], longitude: [] },
             farmerPhoto: null,
             farmerPhotoPreview: null,
@@ -611,8 +611,6 @@ const LandParcelForm = () => {
             areaInHectares: '',
             khataNum: '',
             plotNum: '',
-            nearestIrrigationSource: '',
-            waterSourceGeocoordinates: '',
             coordinates: { latitude: [], longitude: [] },
             farmerPhoto: null,
             farmerPhotoPreview: null,
@@ -776,7 +774,7 @@ const LandParcelForm = () => {
         Object.keys(formData).forEach(key => submitData.append(key, formData[key]))
 
         // Append Land Parcels as JSON string (excluding File objects)
-        const cleanLandParcels = landParcels.map(({ farmerPhoto, farmerPhotoPreview, aadharCard, aadharCardPreview, agreement, agreementPreview, landCoverDocument, landCoverDocumentPreview, ...rest }) => rest);
+        const cleanLandParcels = landParcels.map(({ farmerPhoto, farmerPhotoPreview, aadharCard, aadharCardPreview, agreement, agreementPreview, landCoverDocument, landCoverDocumentPreview, ...rest }) => ({ ...rest, nearestIrrigationSource: formData.nearestWaterSource, nearest_irrigation_source: formData.nearestWaterSource, source_of_irrigation: formData.sourceOfIrrigation }));
         submitData.append('landParcels', JSON.stringify(cleanLandParcels))
 
         // Append Parcel Documents
@@ -891,6 +889,40 @@ const LandParcelForm = () => {
                                     {errors.farmerName}
                                 </div>
                             )}
+                        </div>
+
+                        <div className="form-group">
+                            <label>Nearest water source for irrigation</label>
+                            <select
+                                className="beast-input"
+                                name="nearestWaterSource"
+                                value={formData.nearestWaterSource || ''}
+                                onChange={handleChange}
+                            >
+                                <option value="">-- Select Source --</option>
+                                <option value="River / stream / nallah">River / stream / nallah</option>
+                                <option value="Pond / tank">Pond / tank</option>
+                                <option value="Farm Pond">Farm Pond</option>
+                                <option value="Canal">Canal</option>
+                                <option value="Rainfed only (no irrigation source)">Rainfed only (no irrigation source)</option>
+                            </select>
+                        </div>
+
+                        <div className="form-group">
+                            <label>What is the source of irrigation on your farm?</label>
+                            <select
+                                className="beast-input"
+                                name="sourceOfIrrigation"
+                                value={formData.sourceOfIrrigation || ''}
+                                onChange={handleChange}
+                            >
+                                <option value="">-- Select Method --</option>
+                                <option value="Only rainwater">Only rainwater</option>
+                                <option value="Manual watering">Manual watering</option>
+                                <option value="Drip irrigation">Drip irrigation</option>
+                                <option value="Flood irrigation">Flood irrigation</option>
+                                <option value="Other">Other</option>
+                            </select>
                         </div>
 
                         {/* IP Name Dropdown */}
@@ -1091,69 +1123,6 @@ const LandParcelForm = () => {
                                             <div className="form-group">
                                                 <label>Plot No.</label>
                                                 <input className="beast-input" placeholder="456" value={parcel.plotNum} onChange={(e) => handleParcelChange(parcel.id, 'plotNum', e.target.value)} />
-                                            </div>
-                                        </div>
-
-                                        <div className="input-grid-2" style={{ marginTop: '12px' }}>
-                                            <div className="form-group">
-                                                <label>Nearest Source of Irrigation</label>
-                                                <select
-                                                    className="beast-input"
-                                                    value={parcel.nearestIrrigationSource || ''}
-                                                    onChange={(e) => handleParcelChange(parcel.id, 'nearestIrrigationSource', e.target.value)}
-                                                >
-                                                    <option value="">-- Select Irrigation Source --</option>
-                                                    <option value="River / Stream / Canal">River / Stream / Canal</option>
-                                                    <option value="Tubewell">Tubewell</option>
-                                                    <option value="Borewell">Borewell</option>
-                                                    <option value="Well">Well</option>
-                                                    <option value="Pond">Pond</option>
-                                                    <option value="Rainfed / None">Rainfed / None</option>
-                                                    <option value="Other">Other</option>
-                                                </select>
-                                            </div>
-                                            <div className="form-group">
-                                                <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                                    <span>Water Source Geocoordinates</span>
-                                                    <button
-                                                        type="button"
-                                                        className="gps-quick-btn"
-                                                        style={{
-                                                            background: 'rgba(100, 255, 218, 0.15)',
-                                                            border: '1px solid #64ffda',
-                                                            color: '#64ffda',
-                                                            borderRadius: '4px',
-                                                            fontSize: '0.68rem',
-                                                            padding: '2px 6px',
-                                                            cursor: 'pointer'
-                                                        }}
-                                                        onClick={() => {
-                                                            if (navigator.geolocation) {
-                                                                navigator.geolocation.getCurrentPosition(
-                                                                    (pos) => {
-                                                                        const coordStr = `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`;
-                                                                        handleParcelChange(parcel.id, 'waterSourceGeocoordinates', coordStr);
-                                                                    },
-                                                                    (err) => {
-                                                                        alert(`⚠️ Geolocation error: ${err.message}`);
-                                                                    },
-                                                                    { enableHighAccuracy: true, timeout: 10000 }
-                                                                );
-                                                            } else {
-                                                                alert("Geolocation is not supported by your browser");
-                                                            }
-                                                        }}
-                                                    >
-                                                        📍 GPS Current
-                                                    </button>
-                                                </label>
-                                                <input
-                                                    type="text"
-                                                    className="beast-input"
-                                                    placeholder="e.g. 25.123456, 93.654321"
-                                                    value={parcel.waterSourceGeocoordinates || ''}
-                                                    onChange={(e) => handleParcelChange(parcel.id, 'waterSourceGeocoordinates', e.target.value)}
-                                                />
                                             </div>
                                         </div>
 
@@ -1459,6 +1428,23 @@ const LandParcelForm = () => {
                                 </div>
                             </div>
 
+                            {(formData.nearestWaterSource || formData.sourceOfIrrigation) && (
+                                <div className="preview-horizontal-container" style={{ marginTop: '10px', borderTop: '1px var(--glass-border) solid', paddingTop: '10px' }}>
+                                    {formData.nearestWaterSource && (
+                                        <div className="preview-item">
+                                            <span className="preview-label">Water Source</span>
+                                            <span className="preview-value">{formData.nearestWaterSource}</span>
+                                        </div>
+                                    )}
+                                    {formData.sourceOfIrrigation && (
+                                        <div className="preview-item">
+                                            <span className="preview-label">Irrigation Method</span>
+                                            <span className="preview-value">{formData.sourceOfIrrigation}</span>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
                             {(formData.plotSize || formData.plantationYear || formData.species || formData.density) && (
                                 <div className="preview-horizontal-container" style={{ marginTop: '10px', borderTop: '1px var(--glass-border) solid', paddingTop: '10px' }}>
                                     <div className="preview-item">
@@ -1516,14 +1502,6 @@ const LandParcelForm = () => {
                                         <div className="preview-item">
                                             <span className="preview-label">GPS Points</span>
                                             <span className="preview-value">{p.coordinates.latitude.length} Captured</span>
-                                        </div>
-                                        <div className="preview-item">
-                                            <span className="preview-label">Irrigation</span>
-                                            <span className="preview-value">{p.nearestIrrigationSource || 'N/A'}</span>
-                                        </div>
-                                        <div className="preview-item">
-                                            <span className="preview-label">Water Source</span>
-                                            <span className="preview-value">{p.waterSourceGeocoordinates || 'N/A'}</span>
                                         </div>
                                     </div>
                                     <div className="document-grid" style={{ marginTop: '10px' }}>

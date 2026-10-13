@@ -8,6 +8,7 @@ const History = () => {
     const navigate = useNavigate()
     const [meetings, setMeetings] = useState([])
     const [loading, setLoading] = useState(true)
+    const [searchQuery, setSearchQuery] = useState('')
 
     useEffect(() => {
         const fetchHistory = async () => {
@@ -52,6 +53,16 @@ const History = () => {
         fetchHistory()
     }, [user])
 
+    const filteredMeetings = meetings.filter(m => {
+        const q = searchQuery.toLowerCase()
+        return (
+            (m.project_code || '').toLowerCase().includes(q) ||
+            (m.village || '').toLowerCase().includes(q) ||
+            (m.facilitator_name || '').toLowerCase().includes(q) ||
+            (m.project_name_full || '').toLowerCase().includes(q)
+        )
+    })
+
     return (
         <div className="app-container">
             <header className="header-beast animate-slide-up">
@@ -60,9 +71,34 @@ const History = () => {
                 </button>
                 <div style={{ textAlign: 'right' }}>
                     <h3 className="logo-text" style={{ fontSize: '1.2rem' }}>MY HISTORY</h3>
-                    <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>{meetings.length} Forms Submitted</p>
+                    <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>{filteredMeetings.length} / {meetings.length} Forms</p>
                 </div>
             </header>
+
+            {/* Search Bar */}
+            <div className="animate-slide-up" style={{ marginBottom: '15px', position: 'relative' }}>
+                <svg
+                    width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                    style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)', pointerEvents: 'none' }}
+                >
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input
+                    type="text"
+                    className="beast-input"
+                    placeholder="Search by village, project, or CRP name..."
+                    value={searchQuery}
+                    onChange={e => setSearchQuery(e.target.value)}
+                    style={{ paddingLeft: '40px', paddingRight: searchQuery ? '40px' : '14px' }}
+                />
+                {searchQuery && (
+                    <button
+                        onClick={() => setSearchQuery('')}
+                        style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '1.1rem', lineHeight: 1 }}
+                    >✕</button>
+                )}
+            </div>
 
             <div className="animate-slide-up" style={{ paddingBottom: '30px' }}>
                 {loading ? (
@@ -76,7 +112,13 @@ const History = () => {
                     </div>
                 ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-                        {meetings.map((m) => (
+                        {filteredMeetings.length === 0 ? (
+                            <div className="glass" style={{ textAlign: 'center', padding: '30px' }}>
+                                <div style={{ fontSize: '2rem', marginBottom: '10px' }}>🔍</div>
+                                <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>No results found for "{searchQuery}"</p>
+                            </div>
+                        ) : null}
+                        {filteredMeetings.map((m) => (
                             <div key={m.id} className="glass" style={{ padding: '20px', position: 'relative' }}>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px' }}>
                                     <span style={{ color: 'var(--primary)', fontSize: '0.7rem', fontWeight: 'bold', background: 'rgba(0, 230, 118, 0.1)', padding: '2px 8px', borderRadius: '4px' }}>

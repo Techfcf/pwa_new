@@ -8,6 +8,7 @@ const LandHistory = () => {
     const { user } = useAuth()
     const [meetings, setMeetings] = useState([])
     const [loading, setLoading] = useState(true)
+    const [searchQuery, setSearchQuery] = useState('')
 
     useEffect(() => {
         const fetchHistory = async () => {
@@ -24,6 +25,16 @@ const LandHistory = () => {
         fetchHistory()
     }, [user])
 
+    const filteredMeetings = meetings.filter(m => {
+        const q = searchQuery.toLowerCase()
+        return (
+            (m.farmerName || '').toLowerCase().includes(q) ||
+            (m.village || '').toLowerCase().includes(q) ||
+            (m.district || '').toLowerCase().includes(q) ||
+            (m.project_code || m.project_name || '').toLowerCase().includes(q)
+        )
+    })
+
     return (
         <div className="app-container">
             <header className="header-beast animate-slide-up">
@@ -32,9 +43,34 @@ const LandHistory = () => {
                 </button>
                 <div style={{ textAlign: 'right' }}>
                     <h3 className="logo-text" style={{ fontSize: '1.2rem', color: '#64ffda' }}>SURVEY HISTORY</h3>
-                    <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>Module 2 • My Submissions</p>
+                    <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>Module 2 • {filteredMeetings.length} / {meetings.length} Records</p>
                 </div>
             </header>
+
+            {/* Search Bar */}
+            <div className="animate-slide-up" style={{ padding: '0 20px', marginBottom: '15px', position: 'relative' }}>
+                <svg
+                    width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                    style={{ position: 'absolute', left: '34px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)', pointerEvents: 'none' }}
+                >
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input
+                    type="text"
+                    className="beast-input"
+                    placeholder="Search by farmer, village, district..."
+                    value={searchQuery}
+                    onChange={e => setSearchQuery(e.target.value)}
+                    style={{ paddingLeft: '40px', paddingRight: searchQuery ? '40px' : '14px' }}
+                />
+                {searchQuery && (
+                    <button
+                        onClick={() => setSearchQuery('')}
+                        style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '1.1rem', lineHeight: 1 }}
+                    >✕</button>
+                )}
+            </div>
 
             <div style={{ marginBottom: '80px', padding: '0 20px' }}>
                 {loading ? (
@@ -52,7 +88,13 @@ const LandHistory = () => {
                     </div>
                 ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-                        {meetings.map((m, index) => (
+                        {filteredMeetings.length === 0 && searchQuery ? (
+                            <div className="glass" style={{ padding: '30px', textAlign: 'center' }}>
+                                <div style={{ fontSize: '2rem', marginBottom: '10px' }}>🔍</div>
+                                <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>No results for "{searchQuery}"</p>
+                            </div>
+                        ) : null}
+                        {filteredMeetings.map((m, index) => (
                             <div key={m.id || index} className="glass animate-slide-up" style={{ padding: '20px', position: 'relative' }}>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px' }}>
                                     <span style={{ color: 'var(--primary)', fontSize: '0.7rem', fontWeight: 'bold', background: 'rgba(0, 230, 118, 0.1)', padding: '2px 8px', borderRadius: '4px' }}>

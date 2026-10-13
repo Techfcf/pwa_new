@@ -8,6 +8,18 @@ const MonitoringHistory = () => {
     const { user } = useAuth()
     const [surveys, setSurveys] = useState([])
     const [loading, setLoading] = useState(true)
+    const [searchQuery, setSearchQuery] = useState('')
+
+    const filteredSurveys = surveys.filter(s => {
+        const q = searchQuery.toLowerCase()
+        return (
+            (s.farmer_name || '').toLowerCase().includes(q) ||
+            (s.farmer_id || '').toLowerCase().includes(q) ||
+            (s.village || '').toLowerCase().includes(q) ||
+            (s.block || '').toLowerCase().includes(q) ||
+            (s.project || '').toLowerCase().includes(q)
+        )
+    })
 
 
     useEffect(() => {
@@ -37,9 +49,34 @@ const MonitoringHistory = () => {
                 </button>
                 <div style={{ textAlign: 'right' }}>
                     <h3 className="logo-text" style={{ fontSize: '1.2rem' }}>MONITORING HISTORY</h3>
-                    <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>Module 3 • Survey Records</p>
+                    <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>Module 3 • {filteredSurveys.length} / {surveys.length} Records</p>
                 </div>
             </header>
+
+            {/* Search Bar */}
+            <div className="animate-slide-up" style={{ marginBottom: '15px', position: 'relative' }}>
+                <svg
+                    width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                    style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)', pointerEvents: 'none' }}
+                >
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input
+                    type="text"
+                    className="beast-input"
+                    placeholder="Search by farmer name, ID, village, block, project..."
+                    value={searchQuery}
+                    onChange={e => setSearchQuery(e.target.value)}
+                    style={{ paddingLeft: '40px', paddingRight: searchQuery ? '40px' : '14px' }}
+                />
+                {searchQuery && (
+                    <button
+                        onClick={() => setSearchQuery('')}
+                        style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '1.1rem', lineHeight: 1 }}
+                    >✕</button>
+                )}
+            </div>
 
 
 
@@ -49,8 +86,8 @@ const MonitoringHistory = () => {
                         <div className="loading-spinner"></div>
                         <p style={{ marginTop: '15px', color: 'var(--text-secondary)' }}>Loading History...</p>
                     </div>
-                ) : surveys.length > 0 ? (
-                    surveys.map((survey, index) => (
+                ) : filteredSurveys.length > 0 ? (
+                    filteredSurveys.map((survey, index) => (
                         <div
                             key={survey.id}
                             className={`beast-card animate-slide-up stagger-${(index % 5) + 1}`}
