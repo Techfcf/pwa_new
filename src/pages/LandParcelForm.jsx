@@ -479,6 +479,7 @@ const LandParcelForm = () => {
     }
 
     const [capturingGps, setCapturingGps] = useState(null) // Tracks which parcel is capturing
+    const [capturingWaterGps, setCapturingWaterGps] = useState(false)
 
     const captureWaterSourceGPS = async () => {
         setCapturingWaterGps(true)
