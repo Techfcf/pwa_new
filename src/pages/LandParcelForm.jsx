@@ -106,7 +106,8 @@ const LandParcelForm = () => {
 
         // Irrigation Details
         nearestWaterSource: '',
-        sourceOfIrrigation: ''
+        sourceOfIrrigation: '',
+        waterSourceGeocoordinates: ''
     })
 
     const [landParcels, setLandParcels] = useState([
@@ -183,7 +184,8 @@ const LandParcelForm = () => {
                             density: f.plantation_details?.density || '',
                             ipName: f.ip_name || f.ipName || '',
                             nearestWaterSource: f.nearest_water_source || f.nearestWaterSource || f.nearest_irrigation_source || (f.landParcels?.[0]?.nearest_irrigation_source) || '',
-                            sourceOfIrrigation: f.source_of_irrigation || f.sourceOfIrrigation || f.what_is_the_source_of_irrigation_on_your_farm || (f.landParcels?.[0]?.source_of_irrigation) || ''
+                            sourceOfIrrigation: f.source_of_irrigation || f.sourceOfIrrigation || f.what_is_the_source_of_irrigation_on_your_farm || (f.landParcels?.[0]?.source_of_irrigation) || '',
+                            waterSourceGeocoordinates: f.water_source_geocoordinates || f.waterSourceGeocoordinates || (f.landParcels?.[0]?.water_source_geocoordinates) || (f.landParcels?.[0]?.waterSourceGeocoordinates) || ''
                         }))
 
                         // Set Codes for Location Dropdowns
@@ -477,6 +479,21 @@ const LandParcelForm = () => {
     }
 
     const [capturingGps, setCapturingGps] = useState(null) // Tracks which parcel is capturing
+
+    const captureWaterSourceGPS = async () => {
+        setCapturingWaterGps(true)
+        try {
+            const pos = await getHighAccuracyGPS(5, 10000)
+            const lat = pos.coords.latitude.toFixed(6)
+            const lng = pos.coords.longitude.toFixed(6)
+            setFormData(prev => ({ ...prev, waterSourceGeocoordinates: `${lat}, ${lng}` }))
+        } catch (err) {
+            console.error('Failed to capture water source GPS:', err)
+            alert('Failed to capture GPS: ' + (err.message || 'Please enable GPS access'))
+        } finally {
+            setCapturingWaterGps(false)
+        }
+    }
 
     const captureGPS = async (id) => {
         setCapturingGps(id)
@@ -774,7 +791,7 @@ const LandParcelForm = () => {
         Object.keys(formData).forEach(key => submitData.append(key, formData[key]))
 
         // Append Land Parcels as JSON string (excluding File objects)
-        const cleanLandParcels = landParcels.map(({ farmerPhoto, farmerPhotoPreview, aadharCard, aadharCardPreview, agreement, agreementPreview, landCoverDocument, landCoverDocumentPreview, ...rest }) => ({ ...rest, nearestIrrigationSource: formData.nearestWaterSource, nearest_irrigation_source: formData.nearestWaterSource, source_of_irrigation: formData.sourceOfIrrigation }));
+        const cleanLandParcels = landParcels.map(({ farmerPhoto, farmerPhotoPreview, aadharCard, aadharCardPreview, agreement, agreementPreview, landCoverDocument, landCoverDocumentPreview, ...rest }) => ({ ...rest, nearestIrrigationSource: formData.nearestWaterSource, nearest_irrigation_source: formData.nearestWaterSource, source_of_irrigation: formData.sourceOfIrrigation, waterSourceGeocoordinates: formData.waterSourceGeocoordinates, water_source_geocoordinates: formData.waterSourceGeocoordinates }));
         submitData.append('landParcels', JSON.stringify(cleanLandParcels))
 
         // Append Parcel Documents
@@ -923,6 +940,29 @@ const LandParcelForm = () => {
                                 <option value="Flood irrigation">Flood irrigation</option>
                                 <option value="Other">Other</option>
                             </select>
+                        </div>
+
+                        <div className="form-group">
+                            <label>Water Source Geocoordinates</label>
+                            <div style={{ display: 'flex', gap: '8px' }}>
+                                <input
+                                    className="beast-input"
+                                    name="waterSourceGeocoordinates"
+                                    value={formData.waterSourceGeocoordinates || ''}
+                                    onChange={handleChange}
+                                    placeholder="e.g. 23.123456, 78.123456"
+                                    style={{ flex: 1 }}
+                                />
+                                <button
+                                    type="button"
+                                    className="glass"
+                                    onClick={captureWaterSourceGPS}
+                                    disabled={capturingWaterGps}
+                                    style={{ padding: '0 14px', whiteSpace: 'nowrap', color: '#64ffda', border: '1px solid #64ffda', cursor: 'pointer', borderRadius: '8px', fontSize: '0.85rem' }}
+                                >
+                                    {capturingWaterGps ? '🛰️ Capturing...' : '📍 Capture GPS'}
+                                </button>
+                            </div>
                         </div>
 
                         {/* IP Name Dropdown */}
@@ -1440,6 +1480,12 @@ const LandParcelForm = () => {
                                         <div className="preview-item">
                                             <span className="preview-label">Irrigation Method</span>
                                             <span className="preview-value">{formData.sourceOfIrrigation}</span>
+                                        </div>
+                                    )}
+                                    {formData.waterSourceGeocoordinates && (
+                                        <div className="preview-item">
+                                            <span className="preview-label">Water Source Coords</span>
+                                            <span className="preview-value">{formData.waterSourceGeocoordinates}</span>
                                         </div>
                                     )}
                                 </div>
