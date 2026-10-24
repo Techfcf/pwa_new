@@ -230,15 +230,20 @@ const LandParcelForm = () => {
 
                                 return {
                                     id: p.id || Date.now() + Math.random(),
+                                    dbId: p.dbId || p.id || null,         // real DB row id for matching
+                                    farmer_id: p.farmer_id || p.farmerId || null, // LP-format child id e.g. FCF048-LP229-F1
                                     parcelName: p.parcel_name || p.parcelName || '',
-                                    areaInHectares: p.area_in_hectares || p.area_ha || p.total_area || p.area_in_acres || p.areaInAcres || '',
+                                    areaInHectares: p.area_in_hectares || p.areaInHectares || p.area_ha || p.total_area || p.area_in_acres || p.areaInAcres || '',
+                                    area_in_hectares: p.area_in_hectares || p.areaInHectares || '',
                                     khataNum: p.khata_num || p.khataNum || '',
                                     plotNum: p.plot_num || p.plotNum || '',
+                                    parcel_status: p.parcel_status || p.status || 'Pending',
                                     coordinates: { latitude: latList, longitude: lngList },
                                     farmerPhotoPreview: p.farmerPhoto || p.photo_path || null,
                                     aadharCardPreview: p.aadharCard || p.aadhar_path || null,
                                     agreementPreview: p.agreement || p.agreement_path || null,
                                     kmlPreview: p.kml_path || null,
+                                    kmlPolygonGeocordinate: p.kml_polygon_geocordinate || p.kmlPolygonGeocordinate || null,
                                     landCoverDocumentPreview: landCoverPreview,
                                     landCoverDocumentPath: p.land_cover_document_path_raw || p.land_cover_document_path || p.landCoverDoc || null,
                                     // Store raw paths for re-submission without signing issues
@@ -473,7 +478,13 @@ const LandParcelForm = () => {
 
     const handleParcelChange = (id, field, value) => {
         setLandParcels(prevParcels => prevParcels.map(p => {
-            if (p.id === id) return { ...p, [field]: value }
+            if (p.id === id) {
+                const updated = { ...p, [field]: value };
+                // Keep area_in_hectares and areaInHectares in sync
+                if (field === 'areaInHectares') updated.area_in_hectares = value;
+                if (field === 'area_in_hectares') updated.areaInHectares = value;
+                return updated;
+            }
             return p
         }))
     }
@@ -792,7 +803,18 @@ const LandParcelForm = () => {
         Object.keys(formData).forEach(key => submitData.append(key, formData[key]))
 
         // Append Land Parcels as JSON string (excluding File objects)
-        const cleanLandParcels = landParcels.map(({ farmerPhoto, farmerPhotoPreview, aadharCard, aadharCardPreview, agreement, agreementPreview, landCoverDocument, landCoverDocumentPreview, ...rest }) => ({ ...rest, nearestIrrigationSource: formData.nearestWaterSource, nearest_irrigation_source: formData.nearestWaterSource, source_of_irrigation: formData.sourceOfIrrigation, waterSourceGeocoordinates: formData.waterSourceGeocoordinates, water_source_geocoordinates: formData.waterSourceGeocoordinates }));
+        const cleanLandParcels = landParcels.map(({ farmerPhoto, farmerPhotoPreview, aadharCard, aadharCardPreview, agreement, agreementPreview, landCoverDocument, landCoverDocumentPreview, ...rest }) => ({
+            ...rest,
+            // Ensure individual parcel area is always explicitly set (both formats for backend)
+            areaInHectares: rest.areaInHectares || rest.area_in_hectares || '',
+            area_in_hectares: rest.areaInHectares || rest.area_in_hectares || '',
+            // Water source fields from form level
+            nearestIrrigationSource: formData.nearestWaterSource,
+            nearest_irrigation_source: formData.nearestWaterSource,
+            source_of_irrigation: formData.sourceOfIrrigation,
+            waterSourceGeocoordinates: formData.waterSourceGeocoordinates,
+            water_source_geocoordinates: formData.waterSourceGeocoordinates,
+        }));
         submitData.append('landParcels', JSON.stringify(cleanLandParcels))
 
         // Append Parcel Documents
