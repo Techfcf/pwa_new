@@ -940,30 +940,19 @@ const LandParcelForm = () => {
                                 onChange={handleChange}
                             >
                                 <option value="">-- Select Source --</option>
-                                <option value="River / stream / nallah">River / stream / nallah</option>
-                                <option value="Pond / tank">Pond / tank</option>
+
+                                <option value="River">River</option>
+                                <option value="stream">stream</option>
+                                <option value="Solar based Irrigation System">Solar based Irrigation System</option>
+                                <option value="Pond">Pond</option>
+                                <option value="tank">tank</option>
                                 <option value="Farm Pond">Farm Pond</option>
                                 <option value="Canal">Canal</option>
                                 <option value="Rainfed only (no irrigation source)">Rainfed only (no irrigation source)</option>
                             </select>
                         </div>
 
-                        <div className="form-group">
-                            <label>What is the source of irrigation on your farm?</label>
-                            <select
-                                className="beast-input"
-                                name="sourceOfIrrigation"
-                                value={formData.sourceOfIrrigation || ''}
-                                onChange={handleChange}
-                            >
-                                <option value="">-- Select Method --</option>
-                                <option value="Only rainwater">Only rainwater</option>
-                                <option value="Manual watering">Manual watering</option>
-                                <option value="Drip irrigation">Drip irrigation</option>
-                                <option value="Flood irrigation">Flood irrigation</option>
-                                <option value="Other">Other</option>
-                            </select>
-                        </div>
+
 
                         <div className="form-group">
                             <label>Water Source Geocoordinates</label>

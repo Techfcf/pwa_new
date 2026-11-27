@@ -26,6 +26,8 @@ const SHRISTI_LOCATIONS = [
     { state: "Odisha", district: "Keonjhar", block: "Harichandanpur", gp: "Thakurpada", village: "Deulahudi" },
     { state: "Odisha", district: "Keonjhar", block: "Harichandanpur", gp: "Dhurudiamba", village: "Karadapal" },
     { state: "Odisha", district: "Keonjhar", block: "Harichandanpur", gp: "R.Palasapal", village: "Budhipada" },
+    { state: "Odisha", district: "Keonjhar", block: "Patna", gp: "", village: "" },
+    { state: "Odisha", district: "Keonjhar", block: "Banspal", gp: "", village: "" },
     { state: "Odisha", district: "Mayurbhanj", block: "Khunta", gp: "Badapathara", village: "Bahalda" },
     { state: "Odisha", district: "Mayurbhanj", block: "Khunta", gp: "Badapathara", village: "Rangamatia" },
     { state: "Odisha", district: "Mayurbhanj", block: "Khunta", gp: "Badapathara", village: "Chapaldihi" },
